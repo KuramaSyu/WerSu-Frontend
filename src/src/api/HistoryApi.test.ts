@@ -123,6 +123,7 @@ describe("HistoryApi.getActivityHistory - URL shape", () => {
       note_id: "note-1",
       directory_ids: ["dir-1", "dir-2"],
       actor_id: "user-1",
+      all_users: true,
       role_id: "role-1",
       accessed_as: "ACCESSED_AS_USER",
       days: 30,
@@ -136,6 +137,7 @@ describe("HistoryApi.getActivityHistory - URL shape", () => {
     expect(q.get("note_id")).toEqual(["note-1"]);
     expect(q.get("directory_ids")).toEqual(["dir-1", "dir-2"]);
     expect(q.get("actor_id")).toEqual(["user-1"]);
+    expect(q.get("all_users")).toEqual(["true"]);
     expect(q.get("role_id")).toEqual(["role-1"]);
     expect(q.get("accessed_as")).toEqual(["ACCESSED_AS_USER"]);
     expect(q.get("days")).toEqual(["30"]);

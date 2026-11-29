@@ -70,6 +70,8 @@ export interface HistoryFilter {
   /** Restrict to notes in any of these directories (OR, subtree-expanded). */
   directory_ids?: string[];
   actor_id?: string;
+  /** Include activity from every user on the resolved resources. Defaults to false (requesting actor only). */
+  all_users?: boolean;
   role_id?: string;
   /** Shelf id to scope the query to; not yet honoured server-side, so callers should drop it until the backend supports it. */
   shelf_id?: string;
