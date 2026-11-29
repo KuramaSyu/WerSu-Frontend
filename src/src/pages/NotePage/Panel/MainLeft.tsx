@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Note, type NoteData } from "../../../api/models/search";
 import { useDirectoriesQuery } from "../../../api/queries/directoryQueries";
@@ -17,13 +17,12 @@ import {
   type ParentDirectoryPath,
   type PermissionSection,
 } from "./NoteActionPanel";
-import { ManageParentsDialog } from "./ManageParentsDialog";
+import { AddToDirectoryDialog } from "../../../components/RightClick/AddToDirectoryDialog";
 import { ManageTagsDialog, type TagOption } from "./ManageTagsDialog";
 import { useAllTagsQuery, useCreateTag } from "../../../api/queries/tagQueries";
 import { useTagStore } from "../../../zustand/useTagStore";
 import { tagLabel } from "../../../api/models/tag";
 import { slugify } from "../../../utils/slugify";
-import { ROOT_PARENT_ID } from "./DirectorySelect";
 import { Box } from "@mui/material";
 
 interface NoteLeftPanelProps {
@@ -101,9 +100,7 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
   const navigate = useNavigate();
   const { setMessage } = useInfoStore();
 
-  const [isUpdatingParent, setIsUpdatingParent] = useState(false);
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
-  const [selectedParentId, setSelectedParentId] = useState(ROOT_PARENT_ID);
   const [tagsDialogOpen, setTagsDialogOpen] = useState(false);
   const [isUpdatingTags, setIsUpdatingTags] = useState(false);
   const { mutateAsync: createTag } = useCreateTag();
@@ -139,14 +136,6 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
     [note?.directory_ids],
   );
 
-  // Reset the dialog's selection every time it opens so the user is
-  // forced to pick a directory rather than re-confirming a stale value.
-  useEffect(() => {
-    if (moveDialogOpen) {
-      setSelectedParentId(ROOT_PARENT_ID);
-    }
-  }, [moveDialogOpen]);
-
   // Resolve human-readable parent directory paths for display chips.
   const parentDirectoryPaths = useMemo<ParentDirectoryPath[]>(() => {
     if (parentDirectoryIds.length === 0) {
@@ -168,27 +157,6 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
       };
     });
   }, [directoryHierarchy, parentDirectoryIds]);
-
-  const selectableDirectories = useMemo(() => {
-    // Multi-parent: exclude every directory that is already a parent so
-    // the user cannot add a duplicate.
-    const excluded = new Set(parentDirectoryIds);
-    return Object.values(directoriesById)
-      .filter((directory) => !excluded.has(directory.id))
-      .sort((a, b) =>
-        (a.display_name ?? a.name ?? a.slug ?? a.id).localeCompare(
-          b.display_name ?? b.name ?? b.slug ?? b.id,
-        ),
-      )
-      .map((directory) => ({
-        id: directory.id,
-        label:
-          directory.display_name ??
-          directory.name ??
-          directory.slug ??
-          directory.id,
-      }));
-  }, [directoriesById, parentDirectoryIds]);
 
   // Tag labels can already be present in the shared store (search replies
   // bundle tag rows). The full list query fills the add-tag picker and is
@@ -222,51 +190,6 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
         slug: tag.slug,
       }));
   }, [allTags, noteTagIds]);
-
-  const handleUpdateParentDirectories = async () => {
-    if (!noteId || !note) {
-      return;
-    }
-    if (parentDirectoryIds.includes(selectedParentId)) {
-      // Already a parent - nothing to do.
-      setMoveDialogOpen(false);
-      return;
-    }
-
-    // Root means "no parent" - clear the list entirely.
-    const isRoot = selectedParentId === ROOT_PARENT_ID;
-    const nextDirectoryIds = isRoot
-      ? []
-      : [...parentDirectoryIds, selectedParentId];
-
-    setIsUpdatingParent(true);
-    try {
-      const updatedNote = new Note({
-        ...note,
-        directory_ids: nextDirectoryIds,
-      } as NoteData);
-
-      await onNoteUpdated(updatedNote);
-
-      setMessage(
-        new SnackbarUpdateImpl(
-          isRoot ? "Moved to Root" : "Parent book or chapter added",
-          "success",
-        ),
-      );
-      setMoveDialogOpen(false);
-    } catch (error) {
-      console.error("Failed to update parent books or chapters", error);
-      setMessage(
-        new SnackbarUpdateImpl(
-          "Failed to update parent books or chapters",
-          "error",
-        ),
-      );
-    } finally {
-      setIsUpdatingParent(false);
-    }
-  };
 
   const handleRemoveParentDirectory = useCallback(
     async (directoryId: string) => {
@@ -421,16 +344,15 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
         </Box>
       </UpperPanel>
 
-      <ManageParentsDialog
-        open={moveDialogOpen}
-        isUpdating={isUpdatingParent}
-        selectedParentId={selectedParentId}
-        parentDirectoryIds={parentDirectoryIds}
-        selectableDirectories={selectableDirectories}
-        onChangeSelectedParent={setSelectedParentId}
-        onConfirm={() => void handleUpdateParentDirectories()}
-        onCancel={() => setMoveDialogOpen(false)}
-      />
+      {moveDialogOpen && noteId && (
+        <AddToDirectoryDialog
+          open
+          onClose={() => setMoveDialogOpen(false)}
+          noteId={noteId}
+          noteTitle={note?.title}
+          allowMove={false}
+        />
+      )}
 
       {tagsDialogOpen && (
         <ManageTagsDialog

@@ -43,6 +43,12 @@ export interface AddToDirectoryDialogProps {
    * selects a destination, which then supplies its own kind.
    */
   defaultKind?: DirectoryKind;
+  /**
+   * Show the "Move to …" action. Surfaces that only manage an
+   * additional parent (the note editor's left panel) pass `false` so
+   * the picker can only add the note to the chosen destination.
+   */
+  allowMove?: boolean;
 }
 
 const labelOf = (directory: DirectoryReply): string =>
@@ -75,6 +81,7 @@ export const AddToDirectoryDialog: React.FC<AddToDirectoryDialogProps> = ({
   noteTitle,
   onDone,
   defaultKind = "book",
+  allowMove = true,
 }) => {
   const { theme } = useThemeStore();
   const { setMessage } = useInfoStore();
@@ -148,6 +155,11 @@ export const AddToDirectoryDialog: React.FC<AddToDirectoryDialogProps> = ({
   const selected = selectedId
     ? directories.find((directory) => directory.id === selectedId)
     : undefined;
+
+  // Adding a directory that is already a parent is a no-op; keep the
+  // action disabled so the picker does not report a fake success.
+  const selectedIsParent =
+    selectedId !== null && (note?.directory_ids ?? []).includes(selectedId);
 
   // Selecting a destination switches the wording to its level: a
   // top-level directory is a Book, anything nested is a Chapter.
@@ -259,7 +271,11 @@ export const AddToDirectoryDialog: React.FC<AddToDirectoryDialogProps> = ({
       <Modal.Header
         icon={destinationIcon}
         title={titleNode}
-        subtitle={`Pick a ${destinationLower}, then add or move the note there.`}
+        subtitle={
+          allowMove
+            ? `Pick a ${destinationLower}, then add or move the note there.`
+            : `Pick a ${destinationLower} to add the note to.`
+        }
       />
       <Modal.Body>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -402,14 +418,16 @@ export const AddToDirectoryDialog: React.FC<AddToDirectoryDialogProps> = ({
         >
           Open
         </Button>
-        <Button
-          variant="contained"
-          startIcon={<DriveFileMoveIcon fontSize="small" />}
-          onClick={() => void runAction("move")}
-          disabled={!selectedId || !note || busy || noteLoading}
-        >
-          {`Move to ${destinationLower}`}
-        </Button>
+        {allowMove && (
+          <Button
+            variant="contained"
+            startIcon={<DriveFileMoveIcon fontSize="small" />}
+            onClick={() => void runAction("move")}
+            disabled={!selectedId || !note || busy || noteLoading}
+          >
+            {`Move to ${destinationLower}`}
+          </Button>
+        )}
         <Button
           variant="contained"
           startIcon={
@@ -420,7 +438,9 @@ export const AddToDirectoryDialog: React.FC<AddToDirectoryDialogProps> = ({
             )
           }
           onClick={() => void runAction("add")}
-          disabled={!selectedId || !note || busy || noteLoading}
+          disabled={
+            !selectedId || !note || busy || noteLoading || selectedIsParent
+          }
         >
           {`Add to ${destinationLower}`}
         </Button>

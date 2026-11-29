@@ -2,14 +2,12 @@ import { useMemo, useState } from "react";
 import {
   Autocomplete,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
+import LocalOfferIcon from "@mui/icons-material/LocalOffer";
+import { Modal } from "../../../components/Modal";
 import { slugify } from "../../../utils/slugify";
 
 export interface TagOption {
@@ -31,8 +29,9 @@ interface ManageTagsDialogProps {
 }
 
 /**
- * Add-tag dialog. Mirrors the parent-directory dialog: pick an
- * existing option, or type a new label to create one on the fly.
+ * Add-tag modal: search an existing tag or type a new label to create
+ * one on the fly. Tags are flat, so this keeps the compact autocomplete
+ * instead of the card-grid drill-down used for directories.
  */
 export const ManageTagsDialog: React.FC<ManageTagsDialogProps> = ({
   open,
@@ -76,13 +75,16 @@ export const ManageTagsDialog: React.FC<ManageTagsDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onClose={onCancel} fullWidth maxWidth="xs">
-      <DialogTitle>Manage tags</DialogTitle>
-      <DialogContent>
+    <Modal open={open} onClose={onCancel} maxWidth="sm">
+      <Modal.Header
+        icon={<LocalOfferIcon fontSize="small" />}
+        title="Add a tag"
+        subtitle="Search existing tags or type a new label to create one."
+      />
+      <Modal.Body>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2" color="textSecondary">
-            Pick an existing tag, or type a new label to create one. You can
-            remove a tag from this note with the × on its chip.
+            You can remove a tag from this note with the × on its chip.
           </Typography>
           <Autocomplete<TagOption, false, false, true>
             freeSolo
@@ -103,8 +105,8 @@ export const ManageTagsDialog: React.FC<ManageTagsDialogProps> = ({
             )}
           />
         </Stack>
-      </DialogContent>
-      <DialogActions>
+      </Modal.Body>
+      <Modal.Footer>
         <Button variant="outlined" onClick={onCancel}>
           Cancel
         </Button>
@@ -119,7 +121,7 @@ export const ManageTagsDialog: React.FC<ManageTagsDialogProps> = ({
               ? "Add"
               : "Create & add"}
         </Button>
-      </DialogActions>
-    </Dialog>
+      </Modal.Footer>
+    </Modal>
   );
 };
