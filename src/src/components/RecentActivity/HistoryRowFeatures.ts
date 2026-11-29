@@ -459,8 +459,9 @@ export function useHistoryRows(
   target: HistoryTarget,
   limit: number = 8,
   days: number = 30,
+  allUsers: boolean = false,
 ): HistoryState {
-  // Stable filter object so react-query reuses the cache when target/limit/days don't change.
+  // Stable filter object so react-query reuses the cache when target/limit/days/scope don't change.
   const filter = useMemo<HistoryFilter>(() => {
     const base: HistoryFilter = {
       mode: "history",
@@ -477,6 +478,7 @@ export function useHistoryRows(
       ],
       limit,
       days,
+      ...(allUsers ? { all_users: true } : {}),
     };
     if (target.type === "note") {
       return { ...base, note_id: target.id };
@@ -485,7 +487,7 @@ export function useHistoryRows(
       return { ...base, directory_id: target.id };
     }
     return base;
-  }, [target, limit, days]);
+  }, [target, limit, days, allUsers]);
 
   const result = useActivityHistory(filter);
 

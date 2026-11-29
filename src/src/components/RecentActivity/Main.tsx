@@ -32,6 +32,8 @@ export interface RecentActivityPanelProps {
   limit?: number;
   /** Time window (days parameter on /api/history). Mirrors the previous maxDepth knob at the panel level. */
   days?: number;
+  /** Include activity from all users instead of only the requesting actor. */
+  allUsers?: boolean;
 }
 
 /** Generic panel that shows recent activity for a note/directory.
@@ -41,8 +43,14 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
   title = "Recent activity",
   limit = 8,
   days = 30,
+  allUsers = false,
 }) => {
-  const { rows, isLoading, hasError } = useHistoryRows(target, limit, days);
+  const { rows, isLoading, hasError } = useHistoryRows(
+    target,
+    limit,
+    days,
+    allUsers,
+  );
   const navigate = useNavigate();
   const developerMode = useFeatureStore(
     (state) => state.flags[FeatureFlagName.DeveloperMode],

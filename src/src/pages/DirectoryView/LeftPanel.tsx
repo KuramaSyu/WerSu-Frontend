@@ -35,6 +35,7 @@ export const DirectoryLeftPanel: React.FC<DirectoryLeftPanelProps> = ({
       >
         <RecentActivityPanel
           title={null}
+          allUsers
           target={
             currentNode.getId() === "root"
               ? { type: "root" }

@@ -66,7 +66,11 @@ export const HomeLeftPanel: React.FC = () => {
         description="Latest edits, views and moves."
         icon={<ScheduleIcon />}
       >
-        <RecentActivityPanel title={null} target={{ type: "root" }} />
+        <RecentActivityPanel
+          title={null}
+          target={{ type: "root" }}
+          allUsers
+        />
       </RailSection>
     </UpperPanel>
   );
