@@ -65,7 +65,6 @@ export function useRecentActivityFeatures(
             limit,
             offset: 0,
             max_depth: maxDepth,
-            directory_id: target.id,
           });
         } else {
           // Root activity: global directory activity endpoint.

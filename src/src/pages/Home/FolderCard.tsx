@@ -88,7 +88,6 @@ export const FolderCard: React.FC<FolderCardProps> = ({
         limit: 1,
         offset: 0,
         max_depth: 1,
-        directory_id: directoryId,
       }),
     // See the auth-gate comment above for the cold-start rationale.
     enabled: !isRoot && isAuthed,

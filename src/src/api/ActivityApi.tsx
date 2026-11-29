@@ -7,7 +7,11 @@ import { apiRegistry, type ApiToken } from "./apiRegistry";
  * Mirrors the REST API query params for activity endpoints.
  */
 export interface DirectoryActivityQuery {
-  directory_id?: string;
+  /**
+   * Root directories to read activity from. Children of every root are
+   * resolved by the backend, so one entry already covers a whole subtree.
+   */
+  directory_ids?: string[];
   max_depth?: number;
   limit?: number;
   offset?: number;
@@ -19,16 +23,23 @@ export interface DirectoryActivityQuery {
  */
 export interface IActivityApi {
   /**
-   * Gets activity for the root (or directory_id when provided).
+   * Gets activity for the root (or the provided directory_ids).
    */
   getDirectoryActivity(
     query?: DirectoryActivityQuery,
   ): Promise<NoteVersionSummaryReply[]>;
   /**
-   * Gets activity for a specific directory id.
+   * Gets activity for a specific directory id (path-scoped endpoint).
    */
   getDirectoryActivityById(
     id: string,
+    query?: DirectoryActivityQuery,
+  ): Promise<NoteVersionSummaryReply[]>;
+  /**
+   * Gets activity for one or more directory ids.
+   */
+  getDirectoryActivityByIds(
+    ids: string[],
     query?: DirectoryActivityQuery,
   ): Promise<NoteVersionSummaryReply[]>;
   /**
@@ -54,26 +65,13 @@ export class ActivityApi implements IActivityApi {
   }
 
   /**
-   * Fetches activity for root or the query's directory_id.
+   * Fetches activity for root or the query's directory_ids.
    */
   async getDirectoryActivity(
     query?: DirectoryActivityQuery,
   ): Promise<NoteVersionSummaryReply[]> {
     const url = new URL(`${BACKEND_BASE}/api/directories/activity`);
-
-    // Map optional filters to query-string params.
-    if (query?.directory_id !== undefined) {
-      url.searchParams.append("directory_id", query.directory_id);
-    }
-    if (query?.max_depth !== undefined) {
-      url.searchParams.append("max_depth", query.max_depth.toString());
-    }
-    if (query?.limit !== undefined) {
-      url.searchParams.append("limit", query.limit.toString());
-    }
-    if (query?.offset !== undefined) {
-      url.searchParams.append("offset", query.offset.toString());
-    }
+    this.appendDirectoryActivityQuery(url, query);
 
     return this.fetchActivity(url, "/api/directories/activity");
   }
@@ -87,10 +85,43 @@ export class ActivityApi implements IActivityApi {
   ): Promise<NoteVersionSummaryReply[]> {
     const url = new URL(`${BACKEND_BASE}/api/directories/${id}/activity`);
 
-    // Allow optional query parameters for depth and pagination.
-    if (query?.directory_id !== undefined) {
-      url.searchParams.append("directory_id", query.directory_id);
+    // The path id is the root here; never append directory_ids again.
+    this.appendActivityWindowQuery(url, query);
+
+    return this.fetchActivity(url, `/api/directories/${id}/activity`);
+  }
+
+  /**
+   * Fetches activity for multiple directory ids through the plural endpoint.
+   */
+  async getDirectoryActivityByIds(
+    ids: string[],
+    query?: DirectoryActivityQuery,
+  ): Promise<NoteVersionSummaryReply[]> {
+    const url = new URL(`${BACKEND_BASE}/api/directories/activity`);
+    this.appendDirectoryActivityQuery(url, { ...query, directory_ids: ids });
+
+    return this.fetchActivity(url, "/api/directories/activity");
+  }
+
+  /** Appends the repeated directory_ids filter plus pagination/depth. */
+  private appendDirectoryActivityQuery(
+    url: URL,
+    query?: DirectoryActivityQuery,
+  ): void {
+    for (const id of query?.directory_ids ?? []) {
+      if (id) {
+        url.searchParams.append("directory_ids", id);
+      }
     }
+    this.appendActivityWindowQuery(url, query);
+  }
+
+  /** Appends the depth / pagination params shared by all activity calls. */
+  private appendActivityWindowQuery(
+    url: URL,
+    query?: DirectoryActivityQuery,
+  ): void {
     if (query?.max_depth !== undefined) {
       url.searchParams.append("max_depth", query.max_depth.toString());
     }
@@ -100,8 +131,6 @@ export class ActivityApi implements IActivityApi {
     if (query?.offset !== undefined) {
       url.searchParams.append("offset", query.offset.toString());
     }
-
-    return this.fetchActivity(url, `/api/directories/${id}/activity`);
   }
 
   /**

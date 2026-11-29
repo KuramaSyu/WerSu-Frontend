@@ -849,7 +849,17 @@ export const handlers = [
     const url = new URL(request.url);
     const limit = Number(url.searchParams.get("limit") ?? "50");
     const offset = Number(url.searchParams.get("offset") ?? "0");
-    const summary = synthesizeNoteVersionSummaries(db.activity);
+    const dirIds = url.searchParams.getAll("directory_ids");
+    let events = db.activity;
+    if (dirIds.length > 0) {
+      const noteIds = new Set(
+        db.notes
+          .filter((n) => n.directory_ids.some((id) => dirIds.includes(id)))
+          .map((n) => n.id),
+      );
+      events = events.filter((a) => noteIds.has(a.note_id));
+    }
+    const summary = synthesizeNoteVersionSummaries(events);
     const sorted = [...summary].sort((a, b) =>
       b.created_at.localeCompare(a.created_at),
     );
