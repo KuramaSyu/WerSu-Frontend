@@ -484,7 +484,11 @@ export function useHistoryRows(
       return { ...base, note_id: target.id };
     }
     if (target.type === "directory") {
-      return { ...base, directory_id: target.id };
+      // HistoryFilter scopes by `directory_ids` (repeated query param);
+      // the backend expands each root to its subtree. Using a singular
+      // `directory_id` here silently dropped the filter server-side and
+      // returned global activity.
+      return { ...base, directory_ids: [target.id] };
     }
     return base;
   }, [target, limit, days, allUsers]);
