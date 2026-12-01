@@ -9,7 +9,10 @@
 // in the default `node` environment.
 
 import { describe, expect, it } from "vitest";
-import { imageLinkToBlock } from "./editorFormatUtils";
+import {
+  imageLinkToBlock,
+  shouldSeedFromSavedNote,
+} from "./editorFormatUtils";
 
 describe("imageLinkToBlock", () => {
   it("returns an HTML <img> tag in rich mode", () => {
@@ -47,5 +50,21 @@ describe("imageLinkToBlock", () => {
     const url = "x";
     expect(imageLinkToBlock(url, "rich")).toMatch(/^<img\s+src="x"\s+\/>$/);
     expect(imageLinkToBlock(url, "source")).toMatch(/^!\[image\]\(x\)$/);
+  });
+});
+
+describe("shouldSeedFromSavedNote", () => {
+  it("seeds when nothing has been loaded into the source buffer yet", () => {
+    expect(shouldSeedFromSavedNote("- [ ] A", "")).toBe(true);
+  });
+
+  it("seeds when the source buffer matches the saved note", () => {
+    expect(shouldSeedFromSavedNote("- [ ] A", "- [ ] A")).toBe(true);
+  });
+
+  it("skips when a local change is ahead of the saved note", () => {
+    // A read-mode tick autosave is still in flight: the note query has
+    // the old markdown, the source buffer already has the tick.
+    expect(shouldSeedFromSavedNote("- [ ] A", "- [x] A")).toBe(false);
   });
 });
