@@ -298,7 +298,9 @@ export const CodeBlockNodeView: React.FC<NodeViewProps> = memo(
               padding: theme.spacing(0.25, 0.5),
               backdropFilter: "blur(4px)",
               opacity: 0.6,
-              transition: `opacity ${theme.transitions.duration.standard}ms`,
+              transition: theme.transitions.create("opacity", {
+                duration: theme.transitions.duration.standard,
+              }),
               "&:hover, &:focus-within": {
                 opacity: 1,
               },

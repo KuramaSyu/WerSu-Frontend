@@ -436,7 +436,9 @@ export function ImageNodeView({
                   ? `2px solid ${theme.palette.primary.main}`
                   : "none",
               outlineOffset: "2px",
-              transition: "outline 0.2s ease",
+              transition: theme.transitions.create("outline", {
+                duration: 200,
+              }),
               borderRadius: 1,
               ...extraSx,
               ...(previewSize

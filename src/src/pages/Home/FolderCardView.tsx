@@ -141,7 +141,30 @@ export const FolderCardView: React.FC<FolderCardViewProps> = ({
   const { theme } = useThemeStore();
   const dims = CARD_DIMENSIONS[size];
   // AppShell-style transition; shared by every hover motion below.
-  const transition = `${theme.transitions.duration.standard}ms ${theme.transitions.easing.easeInOut}`;
+  const transitionOptions = {
+    duration: theme.transitions.duration.standard,
+    easing: theme.transitions.easing.easeInOut,
+  };
+  const cardTransition = theme.transitions.create(
+    ["transform", "box-shadow", "border-color"],
+    transitionOptions,
+  );
+  const subtitleTransition = theme.transitions.create(
+    ["opacity", "max-height", "margin-top", "transform"],
+    transitionOptions,
+  );
+  const favoriteTransition = theme.transitions.create(
+    ["opacity", "transform", "background-color"],
+    transitionOptions,
+  );
+  const overlayTransition = theme.transitions.create(
+    "opacity",
+    transitionOptions,
+  );
+  const coverTransition = theme.transitions.create(
+    "aspect-ratio",
+    transitionOptions,
+  );
   // Normalise absolute / blob / backend-relative image URLs. Covers that
   // live on our backend are rebuilt through the link builder so the
   // homescreen downloads a 360px variant instead of the original object;
@@ -221,7 +244,7 @@ export const FolderCardView: React.FC<FolderCardViewProps> = ({
         flexDirection: "column",
         cursor: onClick ? "pointer" : "default",
         // Explicit per-property transitions (matches AppShell easing).
-        transition: `transform ${transition}, box-shadow ${transition}, border-color ${transition}`,
+        transition: cardTransition,
         overflow: "hidden",
         // Cover re-frames 16:9 -> 3:2 on hover via aspect-ratio.
         // All source aspects snap to the same uniform crop.
@@ -234,7 +257,7 @@ export const FolderCardView: React.FC<FolderCardViewProps> = ({
           opacity: 1,
           maxHeight: 40,
           // Fade + slide-down + collapse together on hover.
-          transition: `opacity ${transition}, max-height ${transition}, margin-top ${transition}, transform ${transition}`,
+          transition: subtitleTransition,
           transform: "translateY(0)",
         },
         "&:hover .folder-card-subtitle": {
@@ -251,7 +274,7 @@ export const FolderCardView: React.FC<FolderCardViewProps> = ({
           opacity: 0,
           transform: "scale(0.6) translateY(-4px)",
           pointerEvents: "none",
-          transition: `opacity ${transition}, transform ${transition}, background-color ${transition}`,
+          transition: favoriteTransition,
         },
         "&:hover .folder-card-fav": {
           opacity: 1,
@@ -295,7 +318,7 @@ export const FolderCardView: React.FC<FolderCardViewProps> = ({
             pointerEvents: "none",
             zIndex: 1,
             opacity: 0,
-            transition: `opacity ${transition}`,
+            transition: overlayTransition,
           },
           "&:hover::before": {
             opacity: 1,
@@ -318,7 +341,7 @@ export const FolderCardView: React.FC<FolderCardViewProps> = ({
             alignItems: "center",
             justifyContent: "center",
             overflow: "hidden",
-            transition: `aspect-ratio ${transition}`,
+            transition: coverTransition,
             backgroundColor: alpha(
               theme.palette.secondary.main,
               theme.palette.mode === "dark" ? 0.2 : 0.08,

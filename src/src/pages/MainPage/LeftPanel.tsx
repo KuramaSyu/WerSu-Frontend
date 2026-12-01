@@ -74,7 +74,8 @@ export const LeftPanel: React.FC<LeftSideViewProps> = ({
         sx={{
           width: "100%",
           flex: `0 0 ${leftWidth}px`,
-          transition: "flex-basis 220ms ease",
+          transition: (theme) =>
+            theme.transitions.create("flex-basis", { duration: 220 }),
           alignSelf: "flex-start",
           height: "100%",
         }}
@@ -152,7 +153,11 @@ export const LeftPanel: React.FC<LeftSideViewProps> = ({
             bgcolor: (theme) => theme.palette.surfaces.panel,
             boxShadow: 2,
             zIndex: (theme) => theme.zIndex.appBar + 1,
-            transition: "left 220ms ease, background-color 120ms ease",
+            transition: (theme) =>
+              [
+                theme.transitions.create("left", { duration: 220 }),
+                theme.transitions.create("background-color", { duration: 120 }),
+              ].join(", "),
             "&:hover": { bgcolor: "action.hover" },
           }}
         >

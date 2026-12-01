@@ -25,7 +25,10 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
           width: `${leftWidth}px`,
           flex: `0 0 ${leftWidth}px`,
           overflow: "hidden",
-          transition: "width 220ms ease, flex-basis 220ms ease",
+          transition: (theme) =>
+            theme.transitions.create(["width", "flex-basis"], {
+              duration: 220,
+            }),
           position: "sticky",
           top: 16,
           alignSelf: "flex-start",
@@ -48,7 +51,11 @@ export const RightSidePanel: React.FC<RightSidePanelProps> = ({
             bgcolor: "background.paper",
             boxShadow: 2,
             zIndex: (theme) => theme.zIndex.appBar + 1,
-            transition: "left 220ms ease, background-color 120ms ease",
+            transition: (theme) =>
+              [
+                theme.transitions.create("left", { duration: 220 }),
+                theme.transitions.create("background-color", { duration: 120 }),
+              ].join(", "),
             "&:hover": { bgcolor: "action.hover" },
             color: "text.secondary",
           }}

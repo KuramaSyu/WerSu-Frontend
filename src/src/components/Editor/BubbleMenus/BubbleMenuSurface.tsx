@@ -14,13 +14,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useTheme } from "@mui/material";
 import { createPortal } from "react-dom";
 
 // Above MUI's app bar / drawers (1100–1250) and floating speed dials.
 const Z_INDEX = 1500;
 // Slide the menu between selection rects instead of jumping.
 const MOVE_DURATION_MS = 180;
-const MOVE_TRANSITION = `left ${MOVE_DURATION_MS}ms ease-out, top ${MOVE_DURATION_MS}ms ease-out`;
 // How long after the last scroll event the menu returns to sliding. While
 // the viewport is moving, position updates must track the content 1:1.
 const SCROLL_SETTLE_MS = 120;
@@ -63,6 +63,11 @@ export const BubbleMenuSurface: React.FC<BubbleMenuSurfaceProps> = ({
   flip = false,
   children,
 }) => {
+  const theme = useTheme();
+  const moveTransition = theme.transitions.create(["left", "top"], {
+    duration: MOVE_DURATION_MS,
+    easing: theme.transitions.easing.easeOut,
+  });
   const floatingRef = useRef<HTMLDivElement | null>(null);
   const snappedRef = useRef(false);
   // True between the first scroll event and SCROLL_SETTLE_MS after the
@@ -87,10 +92,10 @@ export const BubbleMenuSurface: React.FC<BubbleMenuSurfaceProps> = ({
       snappedRef.current = true;
       floating.style.transition = "none";
       window.requestAnimationFrame(() => {
-        if (!isScrollingRef.current) floating.style.transition = MOVE_TRANSITION;
+        if (!isScrollingRef.current) floating.style.transition = moveTransition;
       });
     } else if (!isScrollingRef.current) {
-      floating.style.transition = MOVE_TRANSITION;
+      floating.style.transition = moveTransition;
     }
 
     const update = () => {
@@ -109,7 +114,7 @@ export const BubbleMenuSurface: React.FC<BubbleMenuSurfaceProps> = ({
     };
 
     return autoUpdate(anchor, floating, update);
-  }, [open, anchor, placement, offset, flip]);
+  }, [open, anchor, placement, offset, flip, moveTransition]);
 
   // While any scroll container (window or a nested editor pane) moves, drop
   // the slide transition so the menu is pinned to the content. The capture
@@ -129,7 +134,7 @@ export const BubbleMenuSurface: React.FC<BubbleMenuSurfaceProps> = ({
         scrollSettleTimerRef.current = null;
         isScrollingRef.current = false;
         if (floatingRef.current) {
-          floatingRef.current.style.transition = MOVE_TRANSITION;
+          floatingRef.current.style.transition = moveTransition;
         }
       }, SCROLL_SETTLE_MS);
     };
@@ -143,7 +148,7 @@ export const BubbleMenuSurface: React.FC<BubbleMenuSurfaceProps> = ({
       }
       isScrollingRef.current = false;
     };
-  }, [open]);
+  }, [open, moveTransition]);
 
   // Reset the snap so the next open does not animate from the old spot.
   useEffect(() => {

@@ -209,7 +209,9 @@ export const ThemedEditorBox = ({
             position: "relative",
             // mb: 3,
             borderRadius: theme.shape.borderRadius,
-            transition: `background-color ${theme.transitions.duration.standard}ms`,
+            transition: theme.transitions.create("background-color", {
+              duration: theme.transitions.duration.standard,
+            }),
 
             ...(editMode && {
               // marks the node with a background

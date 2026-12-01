@@ -222,7 +222,8 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
             columnGap: M2,
             px: M2,
             py: M1,
-            transition: "background-color 0.2s ease-in-out",
+            transition: (theme) =>
+              theme.transitions.create("background-color", { duration: 200 }),
             "&:hover": {
               backgroundColor: theme.palette.action.hover,
             },
@@ -241,7 +242,8 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
                 justifyContent: "flex-start",
                 opacity: 0,
                 pointerEvents: "none",
-                transition: "opacity 0.18s ease",
+                transition: (theme) =>
+                  theme.transitions.create("opacity", { duration: 180 }),
               }}
             >
               {action}
@@ -404,7 +406,8 @@ export const RecentNoteCard: React.FC<RecentNoteCardProps> = ({
           height: CARD_HEIGHT,
           flexShrink: 0,
           cursor: "pointer",
-          transition: "all 0.2s ease-in-out",
+          transition: (theme) =>
+            theme.transitions.create("all", { duration: 200 }),
           "&:hover": {
             transform: "scale(1.03)",
             boxShadow: theme.shadows[4],
@@ -425,7 +428,8 @@ export const RecentNoteCard: React.FC<RecentNoteCardProps> = ({
               zIndex: 2,
               opacity: 0,
               pointerEvents: "none",
-              transition: "opacity 0.18s ease",
+              transition: (theme) =>
+                theme.transitions.create("opacity", { duration: 180 }),
               ".MuiCard-root:hover &, &:focus-within": {
                 opacity: 1,
                 pointerEvents: "auto",

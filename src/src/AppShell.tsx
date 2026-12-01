@@ -270,8 +270,13 @@ export const AppShell: React.FC = () => {
             // pushed down by the top bar.
             "--panel-top-offset":
               isMobile || !showTopPanel ? "0px" : TOP_BAR_HEIGHT,
-            //transition: `grid-template-columns ${theme.transitions.duration.standard}ms ${theme.transitions.easing.easeInOut}`,
-            transition: `grid-template-columns ${theme.transitions.duration.standard}ms ${theme.transitions.easing.easeInOut}, margin-top ${theme.transitions.duration.standard}ms ${theme.transitions.easing.easeInOut}`,
+          transition: theme.transitions.create(
+            ["grid-template-columns", "margin-top"],
+            {
+              duration: theme.transitions.duration.standard,
+              easing: theme.transitions.easing.easeInOut,
+            },
+          ),
             marginTop: isMobile ? 0 : showTopPanel ? TOP_BAR_HEIGHT : 0,
             // flex: 1 to fill whatever the remaining vertical space is
             // e.g. with or without topbar
@@ -365,7 +370,10 @@ export const AppShell: React.FC = () => {
                   isMobile && showTopPanel
                     ? `calc(env(safe-area-inset-bottom, 0px) + ${MOBILE_BOTTOM_BAR_CLEARANCE})`
                     : undefined,
-                transition: `padding-top ${theme.transitions.duration.standard}ms ${theme.transitions.easing.easeInOut}`,
+                transition: theme.transitions.create("padding-top", {
+                  duration: theme.transitions.duration.standard,
+                  easing: theme.transitions.easing.easeInOut,
+                }),
                 minWidth: 0,
                 minHeight: 0,
               }}

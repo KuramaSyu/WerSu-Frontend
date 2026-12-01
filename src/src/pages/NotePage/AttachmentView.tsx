@@ -102,7 +102,11 @@ export const AttachmentView: React.FC<AttachmentViewProps> = ({
       sx={{
         width: bigView ? "95vw" : "66vw",
         maxHeight: "95vh",
-        transition: "300ms ease-in-out",
+        transition: (theme) =>
+          theme.transitions.create("all", {
+            duration: 300,
+            easing: theme.transitions.easing.easeInOut,
+          }),
       }}
     >
       <CardHeader

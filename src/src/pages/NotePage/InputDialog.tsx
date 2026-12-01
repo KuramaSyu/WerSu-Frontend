@@ -106,7 +106,8 @@ const FileDropZone: React.FC<{
         borderRadius: 2,
         textAlign: "center",
         cursor: "pointer",
-        transition: "all .2s",
+        transition: (theme) =>
+          theme.transitions.create("all", { duration: 200 }),
       }}
     >
       <Typography variant="h6">{dropText}</Typography>

@@ -346,7 +346,10 @@ const TocRow = memo(function TocRow({
                     <ExpandMoreIcon
                       sx={{
                         fontSize: 18,
-                        transition: "transform 150ms",
+                        transition: (theme) =>
+                          theme.transitions.create("transform", {
+                            duration: 150,
+                          }),
                         transform: isExpanded
                           ? "rotate(0deg)"
                           : "rotate(-90deg)",

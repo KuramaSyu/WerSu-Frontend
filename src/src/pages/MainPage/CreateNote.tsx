@@ -391,7 +391,9 @@ export const CreateNote: React.FC<CreateNoteProps> = ({
               "& .MuiOutlinedInput-root": {
                 borderRadius: 3,
                 backgroundColor: theme.palette.background.paper,
-                transition: "border-color 120ms ease, box-shadow 120ms ease",
+                transition: theme.transitions.create(["border-color", "box-shadow"], {
+          duration: 120,
+        }),
               },
               "& .MuiOutlinedInput-notchedOutline": {
                 borderColor: theme.palette.divider,

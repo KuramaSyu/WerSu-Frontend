@@ -141,7 +141,8 @@ export default function UploadFileDialog({
               borderRadius: 2,
               textAlign: "center",
               cursor: "pointer",
-              transition: "all .2s",
+              transition: (theme) =>
+                theme.transitions.create("all", { duration: 200 }),
             }}
           >
             <Typography variant="h6">Drag an image here</Typography>

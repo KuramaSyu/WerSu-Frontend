@@ -585,7 +585,11 @@ export const BookstackImportSection: React.FC = () => {
           cursor: uploading ? "default" : "pointer",
           backgroundColor: dragging ? "action.hover" : "transparent",
           opacity: uploading ? 0.5 : 1,
-          transition: "border-color .2s, background-color .2s, opacity .2s",
+          transition: (theme) =>
+            theme.transitions.create(
+              ["border-color", "background-color", "opacity"],
+              { duration: 200 },
+            ),
         }}
       >
         <Stack

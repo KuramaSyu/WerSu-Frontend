@@ -42,6 +42,10 @@ export const TableNodeView: React.FC<ReactNodeViewProps> = ({
   const [showAddColControl, setShowAddColControl] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const theme = useTheme();
+  const fadeTransition = theme.transitions.create("opacity", {
+    duration: 200,
+    easing: theme.transitions.easing.easeInOut,
+  });
   const {
     isEditable,
     sort,
@@ -165,18 +169,18 @@ export const TableNodeView: React.FC<ReactNodeViewProps> = ({
             ? {
                 opacity: "0 !important",
                 pointerEvents: "none !important",
-                transition: "opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                transition: fadeTransition,
               }
             : {
                 opacity: 1,
                 zIndex: 10,
                 pointerEvents: "auto",
-                transition: "opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                transition: fadeTransition,
               },
           "& .hoverBox": {
             opacity: shouldHideTableControls ? "0 !important" : 0,
             pointerEvents: shouldHideTableControls ? "none !important" : "none",
-            transition: "opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+            transition: fadeTransition,
           },
         }}
       >
@@ -294,7 +298,9 @@ export const TableNodeView: React.FC<ReactNodeViewProps> = ({
                     height: control.height,
                     minWidth: control.width,
                     borderRadius: 1,
-                    pointerEvents: "auto",
+                    pointerEvents: isTableHovered ? "auto" : "none",
+                    opacity: isTableHovered ? 1 : 0,
+                    transition: fadeTransition,
                     color: isActive
                       ? theme.palette.primary.main
                       : theme.palette.text.secondary,

@@ -118,17 +118,9 @@ export const TextSelectionBubbleMenu = ({
   // keyboard selection, scrolling and layout changes all follow.
   const anchor = useTextSelectionAnchor(editor, isOpen);
 
-  const opacityTransition = useMemo(
+  const surfaceTransition = useMemo(
     () =>
-      theme.transitions.create("opacity", {
-        duration: isOpen ? ENTER_DURATION_MS : EXIT_DURATION_MS,
-        easing: isOpen ? ENTER_EASING : theme.transitions.easing.easeOut,
-      }),
-    [theme, isOpen],
-  );
-  const transformTransition = useMemo(
-    () =>
-      theme.transitions.create("transform", {
+      theme.transitions.create(["opacity", "transform"], {
         duration: isOpen ? ENTER_DURATION_MS : EXIT_DURATION_MS,
         easing: isOpen ? ENTER_EASING : theme.transitions.easing.easeOut,
       }),
@@ -165,7 +157,7 @@ export const TextSelectionBubbleMenu = ({
             ? "translateY(0) scale(1)"
             : "translateY(-8px) scale(0.94)",
           transformOrigin: "center",
-          transition: [opacityTransition, transformTransition].join(", "),
+          transition: surfaceTransition,
           pointerEvents: isOpen ? "auto" : "none",
         }}
       >

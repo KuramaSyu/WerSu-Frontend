@@ -55,7 +55,8 @@ export const RuleCard: React.FC<RuleCardProps> = ({
         borderRadius: 2,
         p: 2,
         opacity: rule.enabled === false ? 0.7 : 1,
-        transition: "opacity 0.15s ease",
+        transition: (theme) =>
+          theme.transitions.create("opacity", { duration: 150 }),
       }}
     >
       <Stack
