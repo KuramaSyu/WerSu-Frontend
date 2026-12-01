@@ -3,7 +3,6 @@ import {
   type DependencyList,
   type ReactNode,
   useContext,
-  useEffect,
   useLayoutEffect,
   useState,
 } from "react";
@@ -163,7 +162,12 @@ export function useLeftPanel(
   });
 
   // Mount / content change: register the panel and open it by default.
-  useEffect(() => {
+  //
+  // Layout effect (rather than passive): `usePanelSize`'s breakpoint
+  // effects below run in the same pre-paint batch, so the panel never
+  // paints open for a frame on a page that auto-closes it at this
+  // viewport width.
+  useLayoutEffect(() => {
     setLeftPanel(panel);
     setLeftPanelUserOverride(false);
     setLeftPanelOpen(panel !== null);
@@ -177,7 +181,7 @@ export function useLeftPanel(
   // viewport is mobile and the user has not explicitly opened it. This
   // also re-runs after route changes reset the user override, which is
   // what keeps the panel hidden when navigating back to a page like Home.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isMobile || leftPanelUserOverride || !leftPanelOpen) {
       return;
     }
@@ -218,7 +222,9 @@ export function useRightPanel(
   });
 
   // Mount / content change: register the panel and open it by default.
-  useEffect(() => {
+  // Layout effect for the same pre-paint batching reason as
+  // `useLeftPanel`.
+  useLayoutEffect(() => {
     setRightPanel(panel);
     setRightPanelUserOverride(false);
     setRightPanelOpen(panel !== null);
@@ -229,7 +235,7 @@ export function useRightPanel(
   }, deps);
 
   // Mobile: keep the right drawer closed unless the user opened it.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isMobile || rightPanelUserOverride || !rightPanelOpen) {
       return;
     }
@@ -272,6 +278,8 @@ export interface PanelSizeOptions {
 // `openLeft` / `openRight` to show the panel when >= breakpoint and hide otherwise
 export function usePanelSize(sizes: PanelSizeOptions): void {
   const {
+    leftPanel,
+    rightPanel,
     leftPanelSize,
     rightPanelSize,
     setLeftPanelSize,
@@ -310,21 +318,28 @@ export function usePanelSize(sizes: PanelSizeOptions): void {
     }
   }, [left, right]);
 
-  // Drive the open state from the reactive media-query result. Runs in
-  // a regular effect so it lands after `useLeftPanel`/`useRightPanel`'s
-  // mount-default writes. Skips writes when the user has set an
-  // override; the override is cleared by `useLeftPanel`/`useRightPanel`
-  // each time the panel content changes, so the auto-default resumes
-  // from the next render.
-  useEffect(() => {
+  // Drive the open state from the reactive media-query result. Runs as a
+  // layout effect so it lands in the same pre-paint batch as
+  // `useLeftPanel`/`useRightPanel`'s mount-default writes. Skips writes
+  // when the user has set an override; the override is cleared by
+  // `useLeftPanel`/`useRightPanel` each time the panel content changes, so
+  // the auto-default resumes.
+  //
+  // `leftPanel` / `rightPanel` are dependencies on purpose: a deps change
+  // on the panel hooks (e.g. navigating from note A to note B, which keeps
+  // the note page mounted and only swaps the panel content) re-opens the
+  // rails. Without re-reading the breakpoint here the previous page's
+  // open-on-mount write would stick, leaving both rails open on a viewport
+  // narrower than their breakpoint.
+  useLayoutEffect(() => {
     if (openLeft !== undefined && !leftPanelUserOverride) {
       setLeftPanelOpen(leftMatches);
     }
-  }, [openLeft, leftPanelUserOverride, leftMatches]);
+  }, [openLeft, leftPanelUserOverride, leftMatches, leftPanel]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (openRight !== undefined && !rightPanelUserOverride) {
       setRightPanelOpen(rightMatches);
     }
-  }, [openRight, rightPanelUserOverride, rightMatches]);
+  }, [openRight, rightPanelUserOverride, rightMatches, rightPanel]);
 }
