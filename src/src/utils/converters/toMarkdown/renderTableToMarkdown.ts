@@ -44,6 +44,33 @@ function isInlineStyleChildren(children: unknown[]): boolean {
 }
 
 // Reimplementation of extension-table@3.26.x renderTableToMarkdown.
+//
+// Serialization is intentionally "minimal": we only pay for alignment
+// and dashes when the table is narrow enough for that to stay readable.
+//
+// 1. If every *unpadded* row fits in < MAX_TABLE_LINE_LENGTH chars, fully
+//    align all cells and use exactly one dash per column-content char
+//    (min 3) -- "only as much ----- as needed".
+// 2. Otherwise, if the header alone fits, align only the header (padded to
+//    max(3, header width)) and leave body values unpadded, so long values
+//    do not accumulate trailing whitespace. Dashes match the header width.
+// 3. Otherwise fall back to a bare-minimum table: no padding anywhere and
+//    exactly three dashes per column.
+const MAX_TABLE_LINE_LENGTH = 120;
+const MIN_COLUMN_WIDTH = 3;
+
+function padRight(value: string, width: number): string {
+  return value + " ".repeat(Math.max(0, width - value.length));
+}
+
+function renderRow(cells: string[]): string {
+  return `| ${cells.join(" | ")} |`;
+}
+
+function renderSeparator(widths: number[]): string {
+  return renderRow(widths.map((w) => "-".repeat(w)));
+}
+
 export function renderWerSuTable(
   node: {
     content?: Array<{
@@ -76,29 +103,61 @@ export function renderWerSuTable(
   }
   const columnCount = rows.reduce((max, r) => Math.max(max, r.length), 0);
   if (columnCount === 0) return "";
-  const colWidths: number[] = new Array(columnCount).fill(0);
-  for (const r of rows) {
-    for (let i = 0; i < columnCount; i += 1) {
-      const t = r[i]?.text || "";
-      colWidths[i] = Math.max(colWidths[i], t.length, 3);
-    }
-  }
-  const pad = (s: string, w: number) =>
-    s + " ".repeat(Math.max(0, w - s.length));
+
   const headerRow = rows[0];
   const hasHeader = headerRow.some((c) => c.isHeader);
-  let out = "\n";
   const headerTexts = new Array(columnCount)
     .fill(0)
     .map((_, i) => (hasHeader ? headerRow[i]?.text || "" : ""));
-  out += `| ${headerTexts.map((t, i) => pad(t, colWidths[i])).join(" | ")} |\n`;
-  out += `| ${colWidths.map((w) => "-".repeat(Math.max(3, w))).join(" | ")} |\n`;
-  const body = hasHeader ? rows.slice(1) : rows;
+  const body = (hasHeader ? rows.slice(1) : rows).map((r) =>
+    new Array(columnCount).fill(0).map((_, i) => r[i]?.text || ""),
+  );
+
+  // Widest content per column, including the header. Used for full alignment.
+  const colWidths: number[] = headerTexts.map((t) =>
+    Math.max(MIN_COLUMN_WIDTH, t.length),
+  );
   for (const r of body) {
-    out += `| ${new Array(columnCount)
-      .fill(0)
-      .map((_, i) => pad(r[i]?.text || "", colWidths[i]))
-      .join(" | ")} |\n`;
+    for (let i = 0; i < columnCount; i += 1) {
+      colWidths[i] = Math.max(colWidths[i], r[i].length);
+    }
   }
-  return out;
+
+  // Judge "row length" on the unpadded row, otherwise padding makes every
+  // row the same width and the header check below could never be true.
+  const rawLines = [headerTexts, ...body].map(renderRow);
+  const allRowsShort = rawLines.every(
+    (line) => line.length < MAX_TABLE_LINE_LENGTH,
+  );
+
+  const lines: string[] = [];
+  if (allRowsShort) {
+    // Full alignment. Dashes are exactly as wide as the column needs.
+    lines.push(renderRow(headerTexts.map((t, i) => padRight(t, colWidths[i]))));
+    lines.push(renderSeparator(colWidths));
+    for (const r of body) {
+      lines.push(renderRow(r.map((t, i) => padRight(t, colWidths[i]))));
+    }
+  } else {
+    const headerLine = renderRow(headerTexts);
+    if (headerLine.length < MAX_TABLE_LINE_LENGTH) {
+      // Align the header to its own minimal width; body values stay unpadded.
+      const headerWidths = headerTexts.map((t) =>
+        Math.max(MIN_COLUMN_WIDTH, t.length),
+      );
+      lines.push(
+        renderRow(headerTexts.map((t, i) => padRight(t, headerWidths[i]))),
+      );
+      lines.push(renderSeparator(headerWidths));
+    } else {
+      // Even the header is too long: bare minimum, three dashes per column.
+      lines.push(headerLine);
+      lines.push(
+        renderSeparator(new Array(columnCount).fill(MIN_COLUMN_WIDTH)),
+      );
+    }
+    for (const r of body) lines.push(renderRow(r));
+  }
+
+  return `\n${lines.join("\n")}\n`;
 }
