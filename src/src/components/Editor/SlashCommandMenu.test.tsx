@@ -370,11 +370,12 @@ describe("SlashCommandMenu — command arguments", () => {
 describe("SlashCommandMenu — inline formatting commands", () => {
   const inlineCases: Array<{
     query: string;
-    mark: "bold" | "italic" | "strike";
+    mark: "bold" | "italic" | "strike" | "code";
   }> = [
     { query: "bold", mark: "bold" },
     { query: "italic", mark: "italic" },
     { query: "strike", mark: "strike" },
+    { query: "mono", mark: "code" },
   ];
 
   for (const { query, mark } of inlineCases) {
@@ -423,6 +424,46 @@ describe("SlashCommandMenu — inline formatting commands", () => {
       expect(editor.state.doc.textContent).toBe("already bold");
       expect(editor.isActive("bold")).toBe(false);
       expect(slashMenuStateKey.getState(editor.state)).toBeNull();
+    } finally {
+      editor.destroy();
+    }
+  });
+});
+
+describe("SlashCommandMenu — horizontal bar", () => {
+  for (const query of ["bar", "dash", "divider"]) {
+    it(`/${query} matches the divider command`, () => {
+      const editor = makeEditor();
+      try {
+        editor.commands.setContent(`<p>/${query}</p>`);
+        editor.commands.focus("end");
+
+        const matches = getMatchingSlashCommands(editor);
+        expect(matches[0]?.id).toBe("divider");
+      } finally {
+        editor.destroy();
+      }
+    });
+  }
+
+  it("/divider replaces the slash line with a horizontal rule", () => {
+    const editor = makeEditor();
+    try {
+      editor.commands.setContent("<p>/divider</p>");
+      editor.commands.focus("end");
+
+      const command = getMatchingSlashCommands(editor).find(
+        (candidate) => candidate.id === "divider",
+      );
+      expect(command).toBeDefined();
+
+      command!.run(editor);
+
+      expect(editor.state.doc.textContent).toBe("");
+      const hasHorizontalRule = editor.state.doc.content.content.some(
+        (node) => node.type.name === "horizontalRule",
+      );
+      expect(hasHorizontalRule).toBe(true);
     } finally {
       editor.destroy();
     }

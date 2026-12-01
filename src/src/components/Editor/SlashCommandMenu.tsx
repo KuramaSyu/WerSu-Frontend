@@ -564,6 +564,24 @@ const slashCommands: SlashCommand[] = [
     },
   },
   {
+    id: "divider",
+    label: "Horizontal bar",
+    keywords: [
+      "bar",
+      "dash",
+      "divider",
+      "horizontal",
+      "rule",
+      "hr",
+      "line",
+      "separator",
+    ],
+    run: (editor) => {
+      clearSlashLine(editor);
+      editor.chain().focus().setHorizontalRule().run();
+    },
+  },
+  {
     id: "bold",
     label: "Bold",
     keywords: ["bold", "strong", "**"],
@@ -608,6 +626,29 @@ const slashCommands: SlashCommand[] = [
         editor.chain().focus().unsetStrike().run();
       } else {
         editor.chain().focus().setStrike().run();
+      }
+    },
+  },
+  {
+    id: "mono",
+    label: "Monospace text",
+    keywords: [
+      "mono",
+      "monospace",
+      "code",
+      "inline-code",
+      "inline",
+      "`",
+    ],
+    getCommandName: (editor) =>
+      editor.isActive("code") ? "/mono off" : "/mono",
+    run: (editor) => {
+      const wasActive = editor.isActive("code");
+      clearSlashCommand(editor);
+      if (wasActive) {
+        editor.chain().focus().unsetCode().run();
+      } else {
+        editor.chain().focus().setCode().run();
       }
     },
   },
