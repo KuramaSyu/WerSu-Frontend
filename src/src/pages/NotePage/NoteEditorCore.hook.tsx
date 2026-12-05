@@ -66,7 +66,6 @@ import { AttachmentLinkBuilder } from "../../api/utils/AttachmentLInkBuilder";
 import UploadFileBuilder from "./UploadFileBuilder";
 import useInfoStore, { SnackbarUpdateImpl } from "../../zustand/InfoStore";
 import type { ApplicationAttachmentBody } from "./AttachmentPanelSection";
-import { shouldSeedFromSavedNote } from "./editorFormatUtils";
 import { type LatexDialogOpenParams } from "./LatexDialogController.utils";
 import type { EditorContextMenuOpener } from "../../components/RightClick/EditorRightClickMenu";
 import {
@@ -286,11 +285,6 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
                 checked,
               }),
             );
-            // The tick bypasses the source buffer. Mirror it so a fresh
-            // collab Y.Doc seeded when write mode opens keeps the tick
-            // instead of loading the pre-tick saved markdown.
-            const store = useActiveNoteStore.getState();
-            store.mirrorEditorMarkdown(store.getContent());
             if (noteId) {
               useDraftStore
                 .getState()
@@ -434,11 +428,6 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
                 checked: !node.attrs.checked,
               }),
             );
-            // Keep the source buffer in step with the tick: opening write
-            // mode later seeds a fresh Y.Doc from this buffer, and a stale
-            // value would drop the already auto-saved tick.
-            const store = useActiveNoteStore.getState();
-            store.mirrorEditorMarkdown(store.getContent());
             if (noteId) {
               useDraftStore
                 .getState()
@@ -580,21 +569,9 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
       noteContentHead: (note.content ?? "").slice(0, 120),
     });
     if (ydoc) return;
-    const store = useActiveNoteStore.getState();
-    // Do not roll the editor back to the saved markdown while a local
-    // change (e.g. a view-mode task tick whose autosave is in flight, or
-    // the collab seed that carried it) is still ahead of the note query.
-    // The source buffer holds that newer markdown.
-    if (!shouldSeedFromSavedNote(note.content, store.sourceMarkdown)) {
-      logCollabContent("read-mode-seed-skipped(local-ahead)", noteId, {
-        noteContentLen: note.content?.length ?? 0,
-        sourceMarkdownLen: store.sourceMarkdown.length,
-      });
-      return;
-    }
     // `setContent` keeps the header in the source buffer but strips it
     // before writing to the rich editor.
-    store.setContent(note.content);
+    useActiveNoteStore.getState().setContent(note.content);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, note?.id, ydoc]);
 

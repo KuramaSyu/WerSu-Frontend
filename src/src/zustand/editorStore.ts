@@ -72,16 +72,6 @@ interface ActiveNoteState {
    */
   seedSourceMarkdown: (markdown: string) => void;
 
-  /**
-   * Mirrors markdown produced by the rich editor into the source buffer
-   * without claiming it as already written. View-mode task ticks update
-   * the ProseMirror document directly (they never pass through the source
-   * editor), so the source buffer would otherwise keep the pre-tick text
-   * and the collab seed would load it into a fresh Y.Doc. Keeping the
-   * buffer current here preserves the tick for source mode and the seed.
-   */
-  mirrorEditorMarkdown: (markdown: string) => void;
-
   /** Setter for updateNote; injects a tanstack mutation function so updates/invalidation work. */
   setUpdateNoteFn: (
     fn: (title: string, content: string) => Promise<Note>,
@@ -250,17 +240,6 @@ export const useActiveNoteStore = create<ActiveNoteState>((set, get) => {
       // still needs `setContent` to run and load the note into the
       // editor.
       set({ sourceMarkdown: markdown });
-    },
-    mirrorEditorMarkdown: (markdown) => {
-      // `lastWrittenMarkdown` intentionally stays untouched: the
-      // document is already in the editor, so a later `setContent` for
-      // the same markdown must still be allowed to apply it (for
-      // example the read-mode re-seed after switching modes).
-      set({
-        sourceMarkdown: markdown,
-        headerImageMarkdown:
-          findNoteHeaderImage(markdown)?.markdown ?? null,
-      });
     },
     setUpdateNoteFn: (fn) => set({ updateNote: fn }),
 
