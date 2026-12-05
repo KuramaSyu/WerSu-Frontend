@@ -12,7 +12,11 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-import { useHistoryRows, formatHistoryRowTitle } from "./HistoryRowFeatures";
+import {
+  useHistoryRows,
+  formatHistoryRowTitle,
+  groupHistoryRowsByDay,
+} from "./HistoryRowFeatures";
 
 const buildWrapper = (qc: QueryClient) =>
   ({ children }: { children: ReactNode }) => (
@@ -147,5 +151,89 @@ describe("formatHistoryRowTitle", () => {
         title: "Admin",
       }),
     ).toBe("Granted a Role");
+  });
+});
+
+describe("groupHistoryRowsByDay", () => {
+  it("collapses repeated same-day edits on the same note and counts updates", () => {
+    const rows = groupHistoryRowsByDay([
+      {
+        note_id: "note-1",
+        action: "note_edited",
+        at: "2026-11-17T19:50:47Z",
+        title: "Todo",
+      },
+      {
+        note_id: "note-1",
+        action: "note_edited",
+        at: "2026-11-17T10:00:00Z",
+        title: "Todo",
+      },
+      {
+        note_id: "note-2",
+        action: "note_edited",
+        at: "2026-11-17T09:00:00Z",
+        title: "Other",
+      },
+    ]);
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      note_id: "note-1",
+      action: "note_edited",
+      at: "2026-11-17T19:50:47Z",
+      count: 2,
+    });
+    expect(rows[1]).toMatchObject({ note_id: "note-2", count: 1 });
+  });
+
+  it("does not merge the same activity across calendar days", () => {
+    const rows = groupHistoryRowsByDay([
+      {
+        note_id: "note-1",
+        action: "note_edited",
+        at: "2026-11-17T12:00:00Z",
+      },
+      {
+        note_id: "note-1",
+        action: "note_edited",
+        at: "2026-11-19T12:00:00Z",
+      },
+    ]);
+
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.count)).toEqual([1, 1]);
+  });
+
+  it("keeps different actions and targets as separate rows", () => {
+    const rows = groupHistoryRowsByDay([
+      {
+        note_id: "note-1",
+        action: "note_edited",
+        at: "2026-11-17T19:00:00Z",
+      },
+      {
+        note_id: "note-1",
+        action: "note_viewed",
+        at: "2026-11-17T18:00:00Z",
+      },
+      {
+        note_id: "note-2",
+        action: "note_edited",
+        at: "2026-11-17T17:00:00Z",
+      },
+    ]);
+
+    expect(rows).toHaveLength(3);
+  });
+
+  it("leaves undated rows ungrouped", () => {
+    const rows = groupHistoryRowsByDay([
+      { note_id: "note-1", action: "note_edited", id: "a" },
+      { note_id: "note-1", action: "note_edited", id: "b" },
+    ]);
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0].count).toBeUndefined();
   });
 });

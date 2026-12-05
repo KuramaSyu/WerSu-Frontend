@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { Chip } from "@mui/material";
 import {
   useHistoryRows,
   type HistoryRowEntry,
@@ -7,6 +8,7 @@ import {
   getHistoryRowMeta,
   formatHistoryRowTimestamp,
   formatHistoryRowTitle,
+  groupHistoryRowsByDay,
 } from "./HistoryRowFeatures";
 import { FeatureFlagName, useFeatureStore } from "../../zustand/FeatureStore";
 import {
@@ -60,19 +62,22 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
     (state) => state.directories,
   );
 
-  // Drop score-bearing rows (those belong to the Frequently Used panel).
+  // Drop score-bearing rows (those belong to the Frequently Used panel),
+  // then collapse repeated same-day events per target (e.g. several edits of note X).
   const recentRows = useMemo<HistoryRowEntry[]>(
     () =>
-      rows.filter(
-        (r) =>
-          r.score === undefined &&
-          !isNoteHiddenForScope(
-            visibilityNotes,
-            visibilityDirectories,
-            r.note_id,
-            NoteVisibilityScope.RECENT_NOTES,
-            r.directory_id ? [r.directory_id] : [],
-          ),
+      groupHistoryRowsByDay(
+        rows.filter(
+          (r) =>
+            r.score === undefined &&
+            !isNoteHiddenForScope(
+              visibilityNotes,
+              visibilityDirectories,
+              r.note_id,
+              NoteVisibilityScope.RECENT_NOTES,
+              r.directory_id ? [r.directory_id] : [],
+            ),
+        ),
       ),
     [rows, visibilityNotes, visibilityDirectories],
   );
@@ -90,6 +95,7 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
         const e = entry as HistoryRowEntry;
         const meta = getHistoryRowMeta(e);
         const Icon = meta.icon;
+        const updateCount = e.count ?? 1;
         const isDirectoryEvent = Boolean(e.action?.startsWith("directory_"));
         const visibilityTarget = isDirectoryEvent
           ? e.directory_id
@@ -113,6 +119,23 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
             <IconTitleSubtitleRow
               icon={<Icon fontSize="small" color={meta.color} />}
               title={formatHistoryRowTitle(e)}
+              titleAccessory={
+                updateCount > 1 ? (
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    label={`${updateCount} updates`}
+                    sx={{
+                      height: 18,
+                      "& .MuiChip-label": {
+                        px: 0.75,
+                        fontSize: "0.65rem",
+                        lineHeight: 1.4,
+                      },
+                    }}
+                  />
+                ) : undefined
+              }
               subtitle={e.at ? formatHistoryRowTimestamp(e.at) : undefined}
               onClick={() => navigate(`/n/${e.note_id}`)}
               iconTooltip={meta.label}

@@ -12,6 +12,8 @@ export interface IconTitleSubtitleRowProps {
   icon?: React.ReactNode;
   /** Required main title line. */
   title: React.ReactNode;
+  /** Optional trailing element on the title line (count chips, status badges). */
+  titleAccessory?: React.ReactNode;
   /** Optional secondary line under the title (descriptions / timestamps). */
   subtitle?: React.ReactNode;
   /** Optional click handler; when set, the row behaves as a button. */
@@ -32,6 +34,7 @@ export interface IconTitleSubtitleRowProps {
 export const IconTitleSubtitleRow: React.FC<IconTitleSubtitleRowProps> = ({
   icon,
   title,
+  titleAccessory,
   subtitle,
   onClick,
   iconTooltip,
@@ -82,9 +85,26 @@ export const IconTitleSubtitleRow: React.FC<IconTitleSubtitleRowProps> = ({
         </Tooltip>
       )}
       <Box sx={{ flex: 1, minWidth: 0 }} aria-label={"Creation time"}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
-          {title}
-        </Typography>
+        {titleAccessory ? (
+          <Stack
+            direction="row"
+            spacing={0.75}
+            sx={{ alignItems: "center", minWidth: 0 }}
+          >
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 600, minWidth: 0 }}
+              noWrap
+            >
+              {title}
+            </Typography>
+            <Box sx={{ display: "flex", flexShrink: 0 }}>{titleAccessory}</Box>
+          </Stack>
+        ) : (
+          <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+            {title}
+          </Typography>
+        )}
         {subtitle && (
           <Typography
             variant="caption"

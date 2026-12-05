@@ -58,6 +58,9 @@ export interface HistoryRowEntry {
   /** Most-used score; populated only for mode=most_used rows. */
   score?: number;
 
+  /** Number of same-day events collapsed into this row; 1 (or omitted) for a single event. */
+  count?: number;
+
   /** Pre-rendered note title; optional. */
   title?: string;
   /** Pre-rendered description preview; optional. */
@@ -504,6 +507,59 @@ export const formatHistoryRowTitle = (entry: HistoryRowEntry): string => {
     return meta.label;
   }
   return `${meta.titlePrefix} ${name}`;
+};
+
+/** Local calendar day (YYYY-MM-DD) for grouping; falls back to the raw timestamp on parse failure. */
+const historyRowDayKey = (iso: string): string => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+/** Id of the entity an event targets, used as part of the same-day grouping key. */
+const historyRowTargetKey = (entry: HistoryRowEntry): string => {
+  if (entry.action?.startsWith("directory_")) {
+    return entry.directory_id ?? "";
+  }
+  if (entry.action?.startsWith("role_")) {
+    return entry.role_id ?? "";
+  }
+  return entry.note_id;
+};
+
+/** Collapses repeated same-day activity on the same target (e.g. several edits of
+ *  note X) into one row and records the update count. Rows are newest-first, so the
+ *  first occurrence keeps the newest timestamp and position. Events without a day or
+ *  action are left untouched rather than being grouped ambiguously. */
+export const groupHistoryRowsByDay = (
+  rows: readonly HistoryRowEntry[],
+): HistoryRowEntry[] => {
+  const grouped = new Map<string, HistoryRowEntry>();
+
+  rows.forEach((row, index) => {
+    const target = historyRowTargetKey(row);
+    if (!row.at || !row.action || !target) {
+      grouped.set(`event:${row.id ?? index}`, row);
+      return;
+    }
+
+    const key = `${historyRowDayKey(row.at)}|${row.action}|${target}`;
+    const existing = grouped.get(key);
+    if (existing === undefined) {
+      grouped.set(key, { ...row, count: 1 });
+      return;
+    }
+    grouped.set(key, {
+      ...existing,
+      count: (existing.count ?? 1) + 1,
+    });
+  });
+
+  return Array.from(grouped.values());
 };
 
 /** Target entity for the Recent Activity panel; mirrors the historical ActivityTarget shape. */
