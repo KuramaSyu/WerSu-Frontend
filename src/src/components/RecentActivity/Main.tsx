@@ -5,8 +5,8 @@ import {
   type HistoryRowEntry,
   type HistoryTarget,
   getHistoryRowMeta,
-  getHistoryRowVariantLabel,
   formatHistoryRowTimestamp,
+  formatHistoryRowTitle,
 } from "./HistoryRowFeatures";
 import { FeatureFlagName, useFeatureStore } from "../../zustand/FeatureStore";
 import {
@@ -112,7 +112,7 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
           >
             <IconTitleSubtitleRow
               icon={<Icon fontSize="small" color={meta.color} />}
-              title={getHistoryRowVariantLabel(e)}
+              title={formatHistoryRowTitle(e)}
               subtitle={e.at ? formatHistoryRowTimestamp(e.at) : undefined}
               onClick={() => navigate(`/n/${e.note_id}`)}
               iconTooltip={meta.label}

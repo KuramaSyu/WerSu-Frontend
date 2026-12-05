@@ -103,56 +103,102 @@ export interface HistoryRowVariantMeta {
   }>;
   /** Short caption rendered alongside the note title (e.g. "Edited"). */
   label: string;
+  /** Verb used when the row carries a display name; rendered as `${titlePrefix} ${name}`.
+   *  Omit for variants that do not target a named entity (roles, trending, unknown). */
+  titlePrefix?: string;
   /** MUI palette key for the icon's color prop. */
   color: "primary" | "secondary" | "success" | "warning" | "info" | "error";
 }
 
 export const VARIANT_META: Record<HistoryRowKind, HistoryRowVariantMeta> = {
-  created: { icon: AddIcon, label: "Created a Note", color: "success" },
-  edited: { icon: EditIcon, label: "Edited a Note", color: "info" },
-  viewed: { icon: VisibilityIcon, label: "Viewed a Note", color: "info" },
-  deleted: { icon: DeleteIcon, label: "Deleted a Note", color: "error" },
+  created: {
+    icon: AddIcon,
+    label: "Created a Note",
+    titlePrefix: "Created",
+    color: "success",
+  },
+  edited: {
+    icon: EditIcon,
+    label: "Edited a Note",
+    titlePrefix: "Edited",
+    color: "info",
+  },
+  viewed: {
+    icon: VisibilityIcon,
+    label: "Viewed a Note",
+    titlePrefix: "Viewed",
+    color: "info",
+  },
+  deleted: {
+    icon: DeleteIcon,
+    label: "Deleted a Note",
+    titlePrefix: "Deleted",
+    color: "error",
+  },
   published: {
     icon: PublishIcon,
     label: "Published a Note",
+    titlePrefix: "Published",
     color: "primary",
   },
-  shared: { icon: ShareIcon, label: "Created a Share", color: "primary" },
-  unshared: { icon: LinkOffIcon, label: "Deleted a Share", color: "warning" },
+  shared: {
+    icon: ShareIcon,
+    label: "Created a Share",
+    titlePrefix: "Shared",
+    color: "primary",
+  },
+  unshared: {
+    icon: LinkOffIcon,
+    label: "Deleted a Share",
+    titlePrefix: "Unshared",
+    color: "warning",
+  },
   restored: {
     icon: RestoreFromTrashIcon,
     label: "Restored a Note",
+    titlePrefix: "Restored",
     color: "success",
   },
-  archived: { icon: InventoryIcon, label: "Archived a Note", color: "warning" },
+  archived: {
+    icon: InventoryIcon,
+    label: "Archived a Note",
+    titlePrefix: "Archived",
+    color: "warning",
+  },
   version_restored: {
     icon: HistoryIcon,
     label: "Restored a Note Version",
+    titlePrefix: "Restored version of",
     color: "success",
   },
   attachment_added: {
     icon: AttachFileIcon,
     label: "Added an Attachment",
+    titlePrefix: "Added attachment to",
     color: "info",
   },
   directory_created: {
     icon: CreateNewFolderIcon,
     label: "Created a Book/Chapter",
+    titlePrefix: "Created",
     color: "success",
   },
   directory_viewed: {
     icon: VisibilityIcon,
     label: "Viewed a Book/Chapter",
+    titlePrefix: "Viewed",
     color: "info",
   },
   directory_edited: {
     icon: DriveFileMoveIcon,
     label: "Edited a Book/Chapter",
+    titlePrefix: "Edited",
     color: "info",
   },
   directory_deleted: {
     icon: FolderDeleteIcon,
     label: "Deleted a Book/Chapter",
+    titlePrefix: "Deleted",
     color: "error",
   },
   role_granted: {
@@ -370,12 +416,13 @@ export const formatHistoryRowLabel = (entry: HistoryRowEntry): string => {
 };
 
 /** Parses metadata_json for the snapshot keys the activity visitor emits.
- *  Note title: note_name (legacy note_title still tolerated); directory: directory_name (legacy directory_slug); share description under description. */
+ *  Note title: note_name (legacy note_title / generic title still tolerated); directory: directory_name (legacy directory_slug); share description under description. */
 const parseRowMetadata = (
   metadata_json: string | undefined,
 ): {
   note_name?: string;
   note_title?: string;
+  title?: string;
   note_content?: string;
   directory_name?: string;
   directory_slug?: string;
@@ -412,8 +459,8 @@ export const extractNoteMetadata = (
     return { title: "", description: "" };
   }
   if (row.action.startsWith("note_")) {
-    // Prefer note_name; fall back to legacy note_title.
-    const title = parsed.note_name ?? parsed.note_title ?? "";
+    // Prefer note_name; fall back to legacy note_title / generic title.
+    const title = parsed.note_name ?? parsed.note_title ?? parsed.title ?? "";
     // Share events carry the user-supplied share description, not note content.
     let description = "";
     if (SHARE_NOTE_ACTIONS.has(row.action)) {
@@ -439,6 +486,24 @@ export const extractNoteMetadata = (
   }
   // role_* events don't carry a user-facing label here.
   return { title: "", description: "" };
+};
+
+/** Resolves the display name for a row: pre-rendered title (score rows / lifted metadata),
+ *  then the metadata snapshot, then the query cache. Returns "" when no name is known. */
+export const formatHistoryRowName = (entry: HistoryRowEntry): string =>
+  entry.title?.trim() ||
+  extractNoteMetadata(entry).title.trim() ||
+  formatHistoryRowLabel(entry);
+
+/** Builds the row caption: "Edited <note name>" when a target name is available,
+ *  otherwise the generic variant label (e.g. "Edited a Note"). */
+export const formatHistoryRowTitle = (entry: HistoryRowEntry): string => {
+  const meta = getHistoryRowMeta(entry);
+  const name = formatHistoryRowName(entry);
+  if (!meta.titlePrefix || !name) {
+    return meta.label;
+  }
+  return `${meta.titlePrefix} ${name}`;
 };
 
 /** Target entity for the Recent Activity panel; mirrors the historical ActivityTarget shape. */
