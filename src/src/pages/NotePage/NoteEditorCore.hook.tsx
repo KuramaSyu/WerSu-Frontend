@@ -68,6 +68,7 @@ import useInfoStore, { SnackbarUpdateImpl } from "../../zustand/InfoStore";
 import type { ApplicationAttachmentBody } from "./AttachmentPanelSection";
 import { type LatexDialogOpenParams } from "./LatexDialogController.utils";
 import type { EditorContextMenuOpener } from "../../components/RightClick/EditorRightClickMenu";
+import { composeNoteContent } from "../../utils/headerImage";
 import {
   fragmentLength,
   fragmentText,
@@ -128,6 +129,11 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
   // to attach to, even when there's no live collab session. The note's
   // markdown content is loaded into this empty doc by the seed effect.
   const emptyYdoc = useRef(new Y.Doc());
+  // The live editor for this render. Read-mode task ticks read this ref
+  // instead of the store's editor: after an editor recreation the
+  // extension callbacks can close over the previous instance, and a
+  // stale serialisation would save the pre-tick markdown.
+  const liveEditorRef = useRef<Editor | null>(null);
   const dummyProvider = useRef({
     awareness: new Awareness(new Y.Doc()),
     on: () => {},
@@ -180,6 +186,20 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
     },
     [noteId],
   );
+
+  // Persists a view-mode task tick from the live editor. Passing the
+  // markdown as a save override makes the request independent of the
+  // store's editor ref, which is what silently saved stale content on a
+  // fresh page load.
+  const persistReadModeTick = useCallback(() => {
+    const store = useActiveNoteStore.getState();
+    const live = liveEditorRef.current;
+    const markdown = live
+      ? composeNoteContent(live.getMarkdown(), store.headerImageMarkdown)
+      : store.getContent();
+    store.mirrorEditorMarkdown(markdown);
+    void store.save(undefined, markdown);
+  }, []);
 
   const editor = useEditor(
     {
@@ -253,6 +273,9 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
         SpellcheckExtension,
         EditorListMergePreview,
         TaskList,
+        // The checkbox fallback reads the live editor through a ref so an
+        // editor recreation cannot leave it bound to a destroyed instance.
+        // eslint-disable-next-line react-hooks/refs
         TaskItem.configure({
           nested: true,
           // Fallback for read-mode checkbox activation paths that do not
@@ -260,11 +283,12 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
           // `change` events): locate the task item and apply the same
           // document update instead of letting Tiptap revert the tick.
           onReadOnlyChecked: (node, checked) => {
-            if (!editor || useViewConfig.getState().config.readOnly) {
+            const live = liveEditorRef.current;
+            if (!live || useViewConfig.getState().config.readOnly) {
               return false;
             }
             let targetPos = -1;
-            editor.state.doc.descendants((candidate, pos) => {
+            live.state.doc.descendants((candidate, pos) => {
               if (targetPos !== -1) return false;
               if (candidate.type.name !== "taskItem") return;
               if (
@@ -277,23 +301,23 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
               }
             });
             if (targetPos < 0) return false;
-            const current = editor.state.doc.nodeAt(targetPos);
+            const current = live.state.doc.nodeAt(targetPos);
             if (!current) return false;
-            editor.view.dispatch(
-              editor.state.tr.setNodeMarkup(targetPos, undefined, {
+            live.view.dispatch(
+              live.state.tr.setNodeMarkup(targetPos, undefined, {
                 ...current.attrs,
                 checked,
               }),
             );
+            // The tick bypasses the source buffer. Mirror it and save the
+            // live markdown directly so a fresh collab Y.Doc seeded when
+            // write mode opens keeps the tick.
             if (noteId) {
               useDraftStore
                 .getState()
                 .markDraft(noteId, { changedChars: 1 });
             }
-            // Ticking a task is an explicit change to the note, so persist
-            // it right away. Additional ticks while a save is in flight are
-            // queued by the store and re-saved after the current request.
-            void useActiveNoteStore.getState().save();
+            persistReadModeTick();
             return true;
           },
         }),
@@ -428,12 +452,15 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
                 checked: !node.attrs.checked,
               }),
             );
+            // Ticking a task is an explicit change to the note. Persist it
+            // right away from the live editor markdown; additional ticks
+            // while a save is in flight are queued by the store.
             if (noteId) {
               useDraftStore
                 .getState()
                 .markDraft(noteId, { changedChars: 1 });
             }
-            void useActiveNoteStore.getState().save();
+            persistReadModeTick();
             return true;
           },
           contextmenu(_view, event) {
@@ -510,6 +537,7 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
   // Mirror the editor ref into the store. Re-runs on editor recreation
   // and clears on unmount so a stale editor never lingers.
   useEffect(() => {
+    liveEditorRef.current = editor ?? null;
     useActiveNoteStore.getState().setEditor(editor ?? null);
     return () => useActiveNoteStore.getState().setEditor(null);
   }, [editor]);

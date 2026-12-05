@@ -108,6 +108,20 @@ describe("useActiveNoteStore.save status", () => {
     expect(useActiveNoteStore.getState().saveStatus).toBe("saved");
   });
 
+  it("saves an explicit content override instead of re-reading the editor", async () => {
+    const updateNote = vi.fn().mockResolvedValue({} as never);
+    useActiveNoteStore.setState({ updateNote });
+
+    // A view-mode tick passes the ticked markdown explicitly. This is
+    // what keeps a stale/missing editor ref from saving pre-tick content
+    // on a fresh page load.
+    const pending = useActiveNoteStore.getState().save(undefined, "- [x] A");
+    expect(updateNote).toHaveBeenCalledWith("Title", "- [x] A");
+
+    await vi.advanceTimersByTimeAsync(MIN_SAVING_DISPLAY_MS);
+    await pending;
+  });
+
   it("does not start a save when there are no changes", async () => {
     useDraftStore.getState().clearDraft("note-1");
     expect(useActiveNoteStore.getState().saveStatus).toBe("notSavable");
