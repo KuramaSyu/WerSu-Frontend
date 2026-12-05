@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   useFrequentlyUsedRows,
@@ -110,23 +109,9 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
   limit = 3,
   days = 30,
 }) => {
-  // fetch more then limit, since last used often contains duplicates
-  const { rows, isLoading, hasError } = useLastUsedRows(limit * 3, days);
-
-  // dedupe by note_id and trim to limit
-  const rows_filter = useMemo<HistoryRowEntry[]>(() => {
-    const selected = new Array<HistoryRowEntry>();
-    for (const row of rows) {
-      if (selected.find((r) => r.note_id === row.note_id)) {
-        continue;
-      }
-      selected.push(row);
-      if (selected.length >= limit) {
-        break;
-      }
-    }
-    return selected;
-  }, [rows, limit]);
+  // The hook over-fetches (twice the requested limit), pages through
+  // duplicate-heavy ranges, dedupes by note_id, and trims to `limit`.
+  const { rows, isLoading, hasError } = useLastUsedRows(limit, days);
 
   const navigate = useNavigate();
   const developerMode = useFeatureStore(
@@ -136,7 +121,7 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
   return (
     <HistoryListPanel
       title={title}
-      rows={rows_filter}
+      rows={rows}
       isLoading={isLoading}
       hasError={hasError}
       loadingText="Loading last used notes..."

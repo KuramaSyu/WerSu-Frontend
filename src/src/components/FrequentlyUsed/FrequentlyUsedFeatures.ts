@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { HistoryFilter } from "../../api/models/history";
 import {
-  useActivityHistory,
+  useLastUsedActivity,
   useMostUsedActivity,
 } from "../../api/queries/historyQueries";
 import {
@@ -110,17 +110,10 @@ export function useLastUsedRows(
   limit: number = 3,
   days: number = 30,
 ): HistoryState {
-  const filter = useMemo<HistoryFilter>(
-    () => ({
-      mode: "history",
-      actions: ["note_viewed", "note_edited"],
-      limit,
-      days,
-    }),
-    [limit, days],
-  );
-
-  const result = useActivityHistory(filter);
+  // useLastUsedActivity pages through the log until it has twice as many
+  // unique notes as requested (or the log is exhausted), so repeated events
+  // for a single note can no longer collapse the panel to one row.
+  const result = useLastUsedActivity(limit, days);
   const hiddenNotes = useNoteVisibilityStore((state) => state.notes);
 
   // ActivityReply rows are a superset of HistoryRowEntry; lift title/description from metadata_json.
@@ -142,15 +135,17 @@ export function useLastUsedRows(
       };
     });
 
-  // Collapse duplicates by note_id (newest-first, so the first occurrence per id wins).
-  // Over-fetch on the wire so the visible list stays at limit entries after dedupe.
+  // The query already deduped; trim again after hidden-note filtering.
+  // The rendered list is always capped at the user's requested amount, even
+  // though the query fetched extra rows internally to fill that amount.
+  const visibleLimit = Math.max(0, Math.floor(limit));
   const seen = new Set<string>();
   const rows: HistoryRowEntry[] = [];
   for (const row of rawRows) {
+    if (rows.length >= visibleLimit) break;
     if (seen.has(row.note_id)) continue;
     seen.add(row.note_id);
     rows.push(row);
-    if (rows.length >= limit) break;
   }
 
   return {
