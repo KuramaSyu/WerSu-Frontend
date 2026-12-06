@@ -56,6 +56,7 @@ import { type LatexDialogOpenParams } from "./LatexDialogController.utils";
 import type { EditorContextMenuOpener } from "../../components/RightClick/EditorRightClickMenu";
 import { logRerender } from "./editorRenderLog";
 import { CollabConflictController } from "./CollabConflictController";
+import { SavedVersionChoiceController } from "./SavedVersionChoiceController";
 import { HoldKeyActionBar } from "../../components/HoldKeyActionBar";
 import { useEditorModeShortcuts } from "./Panel/useEditorModeShortcuts";
 import { useNoteWidthMode } from "./Panel/useNoteWidthMode";
@@ -609,6 +610,9 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
           is `conflict`. Mounted at all times so the modal can pop up
           without a remount. */}
       <CollabConflictController noteId={noteId} />
+      {/* Offers the saved-vs-live choice when a newer server version exists
+          than the live / offline / draft base the editor is about to use. */}
+      <SavedVersionChoiceController noteId={noteId} note={note} />
     </>
   );
 };
