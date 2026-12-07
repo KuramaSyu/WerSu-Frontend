@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Box,
@@ -19,8 +19,8 @@ import {
   IconExternalLink,
   IconLink,
 } from "@tabler/icons-react";
-import { generateHTML } from "@tiptap/core";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
+import { NoteReferenceContent } from "./NoteReferenceContent";
 import { Modal } from "../../Modal";
 import { useActiveNoteStore } from "../../../zustand/editorStore";
 import {
@@ -136,23 +136,6 @@ export function NoteReferenceNodeView({
     : hasProvidedContent
       ? providedContent
       : fallbackContent;
-
-  const renderedHtml = useMemo(() => {
-    if (resolvedContent === null) return "";
-    try {
-      const manager = editor.storage.markdown?.manager;
-      if (!manager) return "";
-      const json = manager.parse(resolvedContent);
-      return generateHTML(json, editor.extensionManager.baseExtensions);
-    } catch {
-      // Fall back to escaped text if the content cannot be parsed.
-      return resolvedContent
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/\n/g, "<br/>");
-    }
-  }, [editor, resolvedContent]);
 
   const sectionMissing =
     !hasProvidedContent &&
@@ -330,8 +313,9 @@ export function NoteReferenceNodeView({
         },
       }}
       data-testid="note-reference-content"
-      dangerouslySetInnerHTML={{ __html: renderedHtml }}
-    />
+    >
+      <NoteReferenceContent markdown={resolvedContent} />
+    </Box>
   ) : canEdit ? (
     <Typography variant="body2" color="textSecondary">
       No resolved content is available for this reference.
