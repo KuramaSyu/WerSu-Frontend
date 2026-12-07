@@ -51,6 +51,7 @@ import { ThemedEditorBox } from "./ThemedEditorBox";
 import { CustomHtml } from "./CustomHtml";
 import { CustomHardBreak } from "./CustomHardBreak";
 import { CustomDetails } from "./CustomDetails";
+import { CustomBlockquote } from "./View/CustomBlockquote";
 import { DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { CellSelection } from "@tiptap/pm/tables";
 import "../../styles/tiptap.css";
@@ -159,8 +160,10 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
         codeBlock: false,
         dropcursor: {},
         hardBreak: false,
+        blockquote: false,
       }),
       CustomHardBreak,
+      CustomBlockquote,
       CustomCodeBlock.configure({ lowlight, defaultLanguage: "plaintext" }),
       // Details,
       // DetailsSummary,

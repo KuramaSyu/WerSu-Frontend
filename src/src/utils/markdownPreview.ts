@@ -152,7 +152,24 @@ export class MediaTransform implements MarkdownTransform {
 export class ListMarkersTransform implements MarkdownTransform {
   readonly name = "list-markers";
   rewrite(text: string): string {
-    let next = text.replace(/^\s{0,3}>+\s?/gm, "");
+    // Drop callout markers so previews show the title/body, not
+    // `[!info]`, `!!! note "…"`, or `:::info`. The quoted form keeps its
+    // title after the marker; the fence titles are unwrapped.
+    let next = text.replace(
+      /^\s{0,3}>+\s?\[![A-Za-z][\w-]*\][+-]?\s*/gm,
+      "",
+    );
+    next = next.replace(/^\s{0,3}>+\s?/gm, "");
+    next = next.replace(
+      /^\s{0,3}!!!\s+[A-Za-z][\w-]*\s*(?:"((?:[^"\\]|\\.)*)")?\s*$/gm,
+      (_, title: string | undefined) => title ?? "",
+    );
+    next = next.replace(
+      /^\s{0,3}:::[A-Za-z][\w-]*(?:\[([^\]]*)\])?(?:\s+(.*))?\s*$/gm,
+      (_, bracketTitle: string | undefined, inlineTitle: string | undefined) =>
+        (bracketTitle ?? inlineTitle ?? "").trim(),
+    );
+    next = next.replace(/^\s{0,3}:::\s*$/gm, "");
     next = next.replace(/^\s{0,3}[-*+]\s+/gm, "");
     next = next.replace(/^\s{0,3}\d+\.\s+/gm, "");
     next = next.replace(/^\s{0,3}([-*_])\1{2,}\s*$/gm, "");

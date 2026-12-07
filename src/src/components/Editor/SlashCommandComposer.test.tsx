@@ -18,7 +18,9 @@ import {
   openSlashCommandComposer,
   setSlashMenuState,
   slashCommandComposerKey,
+  slashMenuStateKey,
 } from "./SlashCommandMenu";
+import { CustomBlockquote } from "./CustomBlockquote";
 
 const makeController = (
   command: SlashCommand,
@@ -97,7 +99,7 @@ describe("SlashCommandComposer", () => {
     expect(execute).toHaveBeenCalledWith({}, []);
   });
 
-  it("shows static autocomplete options and selects with Enter", async () => {
+  it("shows static autocomplete options and Enter executes the typed value", async () => {
     const execute = vi.fn();
     const command: SlashCommand = {
       id: "test",
@@ -127,12 +129,116 @@ describe("SlashCommandComposer", () => {
     await waitFor(() => expect(screen.getByText("Python")).toBeInTheDocument());
     expect(screen.queryByText("JavaScript")).not.toBeInTheDocument();
 
+    // Enter must not apply the highlighted suggestion; it executes with
+    // the value the user actually typed.
     fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() => expect(input).toHaveValue("python"));
+    expect(execute).toHaveBeenCalledWith({ language: "pyt" }, []);
+  });
 
-    // Suggestions are dismissed after the sole argument was chosen.
+  it("executes immediately with defaults on Enter even when suggestions are open", async () => {
+    const execute = vi.fn();
+    const command: SlashCommand = {
+      id: "test",
+      label: "Test",
+      keywords: [],
+      arguments: [
+        {
+          name: "kind",
+          defaultValue: "quote",
+          autocomplete: [
+            { value: "quote", label: "Quote" },
+            { value: "note", label: "Note" },
+          ],
+        },
+      ],
+      run: () => {},
+    };
+    render(
+      <SlashCommandComposer
+        controller={makeController(command, { execute })}
+      />,
+    );
+
+    const input = screen.getByLabelText("kind");
+    await waitFor(() => expect(screen.getByText("Quote")).toBeInTheDocument());
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(execute).toHaveBeenCalledWith({ language: "python" }, []);
+    expect(execute).toHaveBeenCalledWith({}, []);
+  });
+
+  it("tabs through arguments with their first suggestion, then creates", async () => {
+    const execute = vi.fn();
+    const command: SlashCommand = {
+      id: "test",
+      label: "Test",
+      keywords: [],
+      arguments: [
+        {
+          name: "kind",
+          defaultValue: "quote",
+          autocomplete: [
+            { value: "quote", label: "Quote" },
+            { value: "note", label: "Note" },
+          ],
+        },
+        {
+          name: "collapsible",
+          defaultValue: "no",
+          autocomplete: [
+            { value: "no", label: "No" },
+            { value: "yes", label: "Yes" },
+          ],
+        },
+      ],
+      run: () => {},
+    };
+    render(
+      <SlashCommandComposer
+        controller={makeController(command, { execute })}
+      />,
+    );
+
+    const kind = screen.getByLabelText("kind");
+    await waitFor(() => expect(screen.getByText("Quote")).toBeInTheDocument());
+
+    fireEvent.keyDown(kind, { key: "Tab" });
+    await waitFor(() =>
+      expect(screen.getByLabelText("collapsible")).toHaveFocus(),
+    );
+    expect(kind).toHaveValue("quote");
+
+    fireEvent.keyDown(screen.getByLabelText("collapsible"), { key: "Tab" });
+    await waitFor(() =>
+      expect(execute).toHaveBeenCalledWith(
+        { kind: "quote", collapsible: "no" },
+        [],
+      ),
+    );
+  });
+
+  it("puts the default option first so Tab autofills it", async () => {
+    const command: SlashCommand = {
+      id: "test",
+      label: "Test",
+      keywords: [],
+      arguments: [
+        {
+          name: "kind",
+          defaultValue: "quote",
+          autocomplete: [
+            { value: "note", label: "Note" },
+            { value: "quote", label: "Quote" },
+          ],
+        },
+      ],
+      run: () => {},
+    };
+    render(<SlashCommandComposer controller={makeController(command)} />);
+
+    const input = screen.getByLabelText("kind");
+    await waitFor(() => expect(screen.getByText("Quote")).toBeInTheDocument());
+
+    fireEvent.keyDown(input, { key: "Tab" });
+    await waitFor(() => expect(input).toHaveValue("quote"));
   });
 
   it("supports asynchronous autocomplete callbacks", async () => {
@@ -248,6 +354,286 @@ describe("SlashCommandComposer", () => {
       );
     } finally {
       editor.destroy();
+    }
+  });
+
+  it("completes /quo to /quote on Tab and opens the kind argument", async () => {
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: () => {},
+    });
+    const rect = {
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      toJSON: () => ({}),
+    };
+    Object.defineProperty(Range.prototype, "getClientRects", {
+      configurable: true,
+      value: () => [rect],
+    });
+    Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+      configurable: true,
+      value: () => rect,
+    });
+
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ blockquote: false }),
+        CustomBlockquote,
+        SlashMenuStateExtension,
+        SlashCommandComposerExtension,
+      ],
+    });
+    try {
+      render(<SlashCommandMenu editor={editor} />);
+      editor.commands.setContent("<p>/quo</p>");
+      editor.commands.focus("end");
+      setSlashMenuState(editor, 1);
+
+      fireEvent.keyDown(editor.view.dom, { key: "Tab" });
+
+      await waitFor(() =>
+        expect(editor.state.doc.textContent).toBe("/quote"),
+      );
+      await waitFor(() =>
+        expect(
+          editor.view.dom.querySelector('input[aria-label="kind"]'),
+        ).not.toBeNull(),
+      );
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it("opens /quote from the slash menu with Enter", async () => {
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: () => {},
+    });
+    const rect = {
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      toJSON: () => ({}),
+    };
+    Object.defineProperty(Range.prototype, "getClientRects", {
+      configurable: true,
+      value: () => [rect],
+    });
+    Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+      configurable: true,
+      value: () => rect,
+    });
+
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ blockquote: false }),
+        CustomBlockquote,
+        SlashMenuStateExtension,
+        SlashCommandComposerExtension,
+      ],
+    });
+    try {
+      render(<SlashCommandMenu editor={editor} />);
+      editor.commands.setContent("<p>/quo</p>");
+      editor.commands.focus("end");
+      setSlashMenuState(editor, 1);
+
+      fireEvent.keyDown(editor.view.dom, { key: "Enter" });
+
+      await waitFor(() =>
+        expect(editor.state.doc.textContent).toBe("/quote"),
+      );
+      await waitFor(() =>
+        expect(
+          editor.view.dom.querySelector('input[aria-label="kind"]'),
+        ).not.toBeNull(),
+      );
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it("opens /quote by clicking the slash menu item", async () => {
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: () => {},
+    });
+    const rect = {
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      toJSON: () => ({}),
+    };
+    Object.defineProperty(Range.prototype, "getClientRects", {
+      configurable: true,
+      value: () => [rect],
+    });
+    Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+      configurable: true,
+      value: () => rect,
+    });
+
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ blockquote: false }),
+        CustomBlockquote,
+        SlashMenuStateExtension,
+        SlashCommandComposerExtension,
+      ],
+    });
+    const editorDom = editor.view.dom;
+    document.body.appendChild(editorDom);
+    try {
+      render(<SlashCommandMenu editor={editor} />);
+      editor.commands.setContent("<p>/quo</p>");
+      editor.commands.focus("end");
+      setSlashMenuState(editor, 1);
+
+      const item = await screen.findByText("Quote / callout");
+      fireEvent.mouseDown(item);
+
+      await waitFor(() =>
+        expect(editor.state.doc.textContent).toBe("/quote"),
+      );
+      await waitFor(() =>
+        expect(
+          editor.view.dom.querySelector('input[aria-label="kind"]'),
+        ).not.toBeNull(),
+      );
+    } finally {
+      editor.destroy();
+      editorDom.remove();
+    }
+  });
+
+  it("does not reopen a partial slash command after clicking away", async () => {
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: () => {},
+    });
+    const rect = {
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      toJSON: () => ({}),
+    };
+    Object.defineProperty(Range.prototype, "getClientRects", {
+      configurable: true,
+      value: () => [rect],
+    });
+    Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+      configurable: true,
+      value: () => rect,
+    });
+
+    const editor = new Editor({
+      extensions: [
+        StarterKit.configure({ blockquote: false }),
+        CustomBlockquote,
+        SlashMenuStateExtension,
+        SlashCommandComposerExtension,
+      ],
+    });
+    const editorDom = editor.view.dom;
+    document.body.appendChild(editorDom);
+    try {
+      render(<SlashCommandMenu editor={editor} />);
+      editor.commands.setContent("<p>/quo</p><p>elsewhere</p>");
+      editor.commands.focus("end");
+      setSlashMenuState(editor, 1);
+      editor.commands.setTextSelection(5);
+
+      // Move the caret elsewhere: the partial command is dismissed for good.
+      editor.commands.setTextSelection(editor.state.doc.content.size);
+      expect(slashMenuStateKey.getState(editor.state)?.dismissed).toBe(true);
+
+      // Returning to the slash text must not reopen the menu or let
+      // Enter/Tab activate the stale command again.
+      editor.commands.setTextSelection(5);
+      fireEvent.keyDown(editor.view.dom, { key: "Enter" });
+      fireEvent.keyDown(editor.view.dom, { key: "Tab" });
+
+      expect(editor.state.doc.textContent).toBe("/quoelsewhere");
+      expect(slashCommandComposerKey.getState(editor.state)).toBeNull();
+    } finally {
+      editor.destroy();
+      editorDom.remove();
+    }
+  });
+
+  it("dismisses with Escape even when focus left the editor", async () => {
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: () => {},
+    });
+    const rect = {
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      toJSON: () => ({}),
+    };
+    Object.defineProperty(Range.prototype, "getClientRects", {
+      configurable: true,
+      value: () => [rect],
+    });
+    Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+      configurable: true,
+      value: () => rect,
+    });
+
+    const editor = new Editor({
+      extensions: [
+        StarterKit,
+        SlashMenuStateExtension,
+        SlashCommandComposerExtension,
+      ],
+    });
+    const editorDom = editor.view.dom;
+    document.body.appendChild(editorDom);
+    try {
+      render(<SlashCommandMenu editor={editor} />);
+      editor.commands.setContent("<p>/quo</p>");
+      editor.commands.focus("end");
+      setSlashMenuState(editor, 1);
+
+      editor.view.dom.blur();
+      document.body.tabIndex = -1;
+      document.body.focus();
+      expect(document.activeElement).toBe(document.body);
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(slashMenuStateKey.getState(editor.state)?.dismissed).toBe(true);
+    } finally {
+      document.body.removeAttribute("tabindex");
+      editor.destroy();
+      editorDom.remove();
     }
   });
 

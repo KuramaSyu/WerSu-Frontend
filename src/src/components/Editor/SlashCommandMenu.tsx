@@ -22,6 +22,12 @@ import {
 } from "./slashCommandTypes";
 import { SlashCommandComposerController } from "./SlashCommandComposer";
 import { insertMermaidBlock } from "./mermaid/mermaidBlock";
+import {
+  CALLOUT_KINDS,
+  CALLOUT_LABELS,
+  DEFAULT_CALLOUT_VARIANT,
+  normalizeCalloutKind,
+} from "./CustomBlockquote";
 
 // Re-export the public slash-command API from the menu module so existing
 // importers keep working while the types live in a dependency-free module
@@ -113,6 +119,20 @@ export const SlashMenuStateExtension = Extension.create({
                 return null;
               }
             }
+
+            // Clicking/moving away from the partial slash command turns it
+            // into plain text. Dismiss the state permanently so returning
+            // the caret to `/quo` cannot re-open the menu behind the user.
+            if (value && !value.dismissed) {
+              const $slash = tr.doc.resolve(value.pos);
+              const $cursor = tr.selection.$from;
+              if (
+                $slash.parent !== $cursor.parent ||
+                tr.selection.from < value.pos + 1
+              ) {
+                return { ...value, dismissed: true };
+              }
+            }
             return value;
           },
         },
@@ -151,6 +171,18 @@ export const SlashMenuStateExtension = Extension.create({
               }
             }
             return false;
+          },
+          // Clicking outside the editor also turns the partial command
+          // into plain text. The blur can happen without a selection
+          // transaction, so dismiss explicitly.
+          handleDOMEvents: {
+            blur(view) {
+              const existing = slashMenuStateKey.getState(view.state);
+              if (existing && !existing.dismissed) {
+                dismissSlashMenu(view);
+              }
+              return false;
+            },
           },
           // ESC closes the slash menu without removing the typed "/".
           // We don't preventDefault so other handlers can still react
@@ -555,12 +587,67 @@ const slashCommands: SlashCommand[] = [
     },
   },
   {
-    id: "cite",
-    label: "Cite",
-    keywords: ["cite", "quote", "blockquote", "citation"],
-    run: (editor) => {
+    id: "quote",
+    label: "Quote / callout",
+    keywords: [
+      "quote",
+      "block",
+      "blockquote",
+      "block-quote",
+      "callout",
+      "admonition",
+      "citation",
+      "cite",
+      ...CALLOUT_KINDS,
+    ],
+    arguments: [
+      {
+        name: "kind",
+        description:
+          "Callout kind. Defaults to quote; use note, info, tip, success, question, warning, failure, danger, bug, example, abstract, todo, or important.",
+        required: false,
+        defaultValue: "quote",
+        autocomplete: CALLOUT_KINDS.map((kind) => ({
+          value: kind,
+          label: CALLOUT_LABELS[kind],
+          description: `Insert a ${CALLOUT_LABELS[kind].toLowerCase()} callout`,
+        })),
+      },
+      {
+        name: "collapsible",
+        description: "Make the callout collapsible. Choose yes or no.",
+        required: false,
+        defaultValue: "no",
+        autocomplete: [
+          { value: "no", label: "No", description: "Keep it open" },
+          {
+            value: "yes",
+            label: "Yes",
+            description: "Collapse it until clicked",
+          },
+        ],
+        allowCustomValue: true,
+      },
+    ],
+    run: (editor, args) => {
+      const requested = args?.value("kind")?.trim();
+      const kind = normalizeCalloutKind(requested) ?? "quote";
+      const collapsible = /^(?:y|yes|true|1|on)$/i.test(
+        args?.value("collapsible")?.trim() ?? "",
+      );
       clearSlashLine(editor);
-      editor.chain().focus().setBlockquote().run();
+      editor
+        .chain()
+        .focus()
+        .setBlockquote()
+        .updateAttributes("blockquote", {
+          callout: kind,
+          calloutTitle: "",
+          calloutFold: collapsible ? "closed" : "none",
+          calloutVariant: DEFAULT_CALLOUT_VARIANT,
+          calloutLabel: kind,
+        })
+        .run();
     },
   },
   {
@@ -980,12 +1067,49 @@ export const SlashCommandMenu = ({
     if (!editor?.view || editor.isDestroyed) {
       return;
     }
+    // The same event can reach both listeners below (document capture and
+    // the editor DOM fallback for detached test fixtures); activate once.
+    const handledEvents = new WeakSet<Event>();
+
     const handleEnterSelection = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" && event.key !== "Tab") {
+      if (handledEvents.has(event)) {
+        return;
+      }
+      const isActivationKey = event.key === "Enter" || event.key === "Tab";
+      const isEscapeKey = event.key === "Escape";
+      if (!isActivationKey && !isEscapeKey) {
         return;
       }
 
       if (!enabled || !editor.isEditable || !isSlashCommandContext(editor)) {
+        return;
+      }
+
+      // Listening on the document keeps the menu usable after focus has
+      // wandered (clicking elsewhere in the note, then back onto the slash
+      // text). Do not steal keys from unrelated inputs/buttons outside the
+      // menu; body/menu/editor focus are the cases that belong to us.
+      const active = document.activeElement as HTMLElement | null;
+      const target = event.target as HTMLElement | null;
+      const inEditor =
+        active === editor.view.dom ||
+        editor.view.dom.contains(active) ||
+        target === editor.view.dom ||
+        editor.view.dom.contains(target);
+      const inMenu =
+        (active instanceof Element &&
+          Boolean(active.closest("[data-slash-command-menu]"))) ||
+        (target instanceof Element &&
+          Boolean(target.closest("[data-slash-command-menu]")));
+      const isBody = !active || active === document.body;
+      if (!inEditor && !inMenu && !isBody) {
+        return;
+      }
+
+      handledEvents.add(event);
+
+      if (isEscapeKey) {
+        dismissSlashMenu(editor.view);
         return;
       }
 
@@ -1006,12 +1130,23 @@ export const SlashCommandMenu = ({
       activateSlashCommand(editor, selectedCommand, theme);
     };
 
-    // register listener
-    editor.view.dom.addEventListener("keydown", handleEnterSelection, true);
+    // Register on the document so the menu keeps working after focus has
+    // wandered. Keep the editor-DOM listener as a fallback for detached
+    // editor fixtures (unit tests) where events never reach the document.
+    document.addEventListener("keydown", handleEnterSelection, true);
+    editor.view.dom.addEventListener(
+      "keydown",
+      handleEnterSelection,
+      true,
+    );
 
     // clear listener on unmount
     return () => {
-      // without this check, the page will go grey
+      document.removeEventListener(
+        "keydown",
+        handleEnterSelection,
+        true,
+      );
       if (editor?.view && !editor.isDestroyed) {
         editor.view.dom.removeEventListener(
           "keydown",
@@ -1038,6 +1173,7 @@ export const SlashCommandMenu = ({
     >
       <Paper
         elevation={1}
+        data-slash-command-menu
         sx={{
           minWidth: 220,
           maxWidth: 320,

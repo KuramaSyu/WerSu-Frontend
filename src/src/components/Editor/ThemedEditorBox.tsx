@@ -17,6 +17,11 @@ import { useThemeStore } from "../../zustand/useThemeStore";
 import { useAppearanceSettings } from "../../zustand/useAppearanceSettings";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { loadCodeBlockTheme } from "./lowlight";
+import {
+  CALLOUT_KINDS,
+  calloutIconMask,
+  type CalloutKind,
+} from "./CustomBlockquote";
 
 export const ThemedEditorBox = ({
   children,
@@ -35,6 +40,35 @@ export const ThemedEditorBox = ({
   useEffect(() => {
     loadCodeBlockTheme(codeBlockTheme);
   }, [codeBlockTheme]);
+
+  // Type-specific accent. Grouped by semantic meaning so errors stay red,
+  // warnings amber, tips/success green, and informational notes blue.
+  const calloutAccent = (activeTheme: typeof theme, kind: CalloutKind) => {
+    const palette = activeTheme.palette;
+    switch (kind) {
+      case "tip":
+      case "success":
+      case "example":
+        return palette.success.main;
+      case "question":
+      case "warning":
+        return palette.warning.main;
+      case "failure":
+      case "danger":
+      case "bug":
+        return palette.error.main;
+      case "important":
+        return palette.secondary.main;
+      case "quote":
+        return palette.primary.main;
+      case "note":
+      case "abstract":
+      case "info":
+      case "todo":
+      default:
+        return palette.info.main;
+    }
+  };
 
   return (
     <Box
@@ -156,10 +190,11 @@ export const ThemedEditorBox = ({
             borderRadius: theme.shape.borderRadius,
           },
 
-          // Blockquote ("cite") styled like BookStack: a coloured vertical
-          // bar on the left, a matching quote glyph, and a subtly tinted
-          // background.
-          "& blockquote": {
+          // Plain blockquote ("cite") styled like BookStack: a coloured
+          // vertical bar on the left, a matching quote glyph, and a subtly
+          // tinted background. Callouts get their own type-specific icon
+          // treatment below.
+          "& blockquote:not([data-callout])": {
             position: "relative",
             mx: 0,
             my: theme.spacing(1.5),
@@ -203,6 +238,129 @@ export const ThemedEditorBox = ({
               WebkitMaskSize: "contain",
             },
           },
+
+          // Obsidian-style callouts: a coloured rail plus a small glyph in
+          // the header. The accent/icon are set per kind below so the same
+          // chrome works for notes, warnings, errors, success, ...
+          "& blockquote[data-callout]": {
+            position: "relative",
+            mx: 0,
+            my: theme.spacing(1.5),
+            py: theme.spacing(0.75),
+            pr: theme.spacing(1.5),
+            pl: theme.spacing(1.5),
+            borderLeft: "4px solid var(--callout-accent)",
+            borderRadius: "4px",
+            backgroundColor: "var(--callout-background)",
+            color: theme.palette.text.primary,
+
+            "& p": {
+              my: theme.spacing(0.5),
+            },
+
+            // The header is React-owned (contentEditable=false); the body
+            // is the real ProseMirror content hole.
+            "& .callout-header": {
+              display: "flex",
+              alignItems: "center",
+              gap: theme.spacing(0.75),
+              minHeight: 30,
+              mb: theme.spacing(0.25),
+            },
+            "& .callout-icon": {
+              flex: "0 0 auto",
+              width: 18,
+              height: 18,
+              backgroundColor: "var(--callout-accent)",
+              maskImage: "var(--callout-icon)",
+              WebkitMaskImage: "var(--callout-icon)",
+              maskRepeat: "no-repeat",
+              WebkitMaskRepeat: "no-repeat",
+              maskSize: "contain",
+              WebkitMaskSize: "contain",
+            },
+            "& .callout-title": {
+              flex: 1,
+              minWidth: 0,
+              p: 0,
+              border: 0,
+              outline: 0,
+              background: "transparent",
+              color: "inherit",
+              font: "inherit",
+              fontWeight: 600,
+              // The editor hides the native caret (the animated overlay
+              // paints it). The title is a real input outside that overlay,
+              // so give it its own visible caret.
+              caretColor: `${theme.palette.text.primary} !important`,
+              "&::placeholder": {
+                color: alpha(theme.palette.text.primary, 0.45),
+                fontWeight: 600,
+              },
+            },
+            "& .callout-toggle": {
+              flex: "0 0 auto",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 28,
+              height: 28,
+              p: 0,
+              border: 0,
+              borderRadius: theme.shape.borderRadius,
+              background: "transparent",
+              color: "var(--callout-accent)",
+              cursor: "pointer",
+              "&:hover": {
+                backgroundColor: alpha(theme.palette.text.primary, 0.08),
+              },
+              "& svg": {
+                transition: theme.transitions.create("transform", {
+                  duration: theme.transitions.duration.shortest,
+                }),
+              },
+            },
+            "& .callout-toggle svg": {
+              transform: "rotate(180deg)",
+            },
+            "&.is-collapsed .callout-toggle svg": {
+              transform: "rotate(0deg)",
+            },
+            "&.is-collapsed .callout-body": {
+              display: "none",
+            },
+            "& .callout-body": {
+              mt: theme.spacing(0.25),
+            },
+            "& .callout-collapsed-hint": {
+              display: "block",
+              mt: theme.spacing(0.5),
+              color: alpha(theme.palette.text.primary, 0.55),
+              fontSize: "0.8em",
+              fontStyle: "italic",
+            },
+            "&.is-selected": {
+              outline: `2px solid var(--callout-accent)`,
+              outlineOffset: "1px",
+            },
+          },
+
+          ...(Object.fromEntries(
+            CALLOUT_KINDS.map((kind) => {
+              const accent = calloutAccent(theme, kind);
+              return [
+                `& blockquote[data-callout="${kind}"]`,
+                {
+                  "--callout-accent": accent,
+                  "--callout-icon": calloutIconMask(kind),
+                  "--callout-background": alpha(
+                    accent,
+                    theme.palette.mode === "dark" ? 0.14 : 0.07,
+                  ),
+                },
+              ];
+            }),
+          ) as Record<string, Record<string, string>>),
 
           // set background to latex box on hover
           "& .tiptap-mathematics-render": {

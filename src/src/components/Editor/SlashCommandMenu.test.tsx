@@ -84,6 +84,7 @@ import {
   type SlashCommand,
 } from "./SlashCommandMenu";
 import { CustomDetails } from "./CustomDetails";
+import { CustomBlockquote } from "./CustomBlockquote";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { lowlight } from "./lowlight";
 import { DetailsContent, DetailsSummary } from "@tiptap/extension-details";
@@ -102,6 +103,18 @@ function makeEditor(): Editor {
       CustomDetails,
       DetailsSummary,
       DetailsContent,
+      SlashMenuStateExtension,
+      SlashCommandComposerExtension,
+    ],
+  });
+}
+
+/** Editor with the app's callout-capable blockquote. */
+function makeQuoteEditor(): Editor {
+  return new Editor({
+    extensions: [
+      StarterKit.configure({ blockquote: false }),
+      CustomBlockquote,
       SlashMenuStateExtension,
       SlashCommandComposerExtension,
     ],
@@ -239,6 +252,88 @@ describe("SlashCommandMenu — command arguments", () => {
       expect(getSlashCommandName(editor, codeblock!)).toBe(
         "/codeblock [language]",
       );
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it("exposes /quote (and /block) with an optional callout kind", () => {
+    const editor = makeQuoteEditor();
+    try {
+      editor.commands.setContent("<p>/block</p>");
+      editor.commands.focus("end");
+      setSlashMenuState(editor, 1);
+
+      const quote = getMatchingSlashCommands(editor).find(
+        (candidate) => candidate.id === "quote",
+      );
+      expect(quote).toBeDefined();
+      expect(getSlashCommandName(editor, quote!)).toBe(
+        "/quote [kind] [collapsible]",
+      );
+      expect(createSlashCommandArguments(quote!, {})).toMatchObject({
+        raw: "quote no",
+        tokens: ["quote", "no"],
+        values: { kind: "quote", collapsible: "no" },
+      });
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it("creates an Obsidian callout of the requested kind", () => {
+    const editor = makeQuoteEditor();
+    try {
+      editor.commands.setContent("<p>/quote</p>");
+      editor.commands.focus("end");
+      setSlashMenuState(editor, 1);
+
+      const command = getMatchingSlashCommands(editor)[0];
+      expect(command?.id).toBe("quote");
+      command!.run(
+        editor,
+        createSlashCommandArguments(command!, {
+          kind: "warning",
+          collapsible: "yes",
+        }),
+      );
+
+      let attrs: Record<string, unknown> | undefined;
+      editor.state.doc.descendants((node) => {
+        if (node.type.name === "blockquote") {
+          attrs = node.attrs;
+        }
+      });
+      expect(attrs).toMatchObject({
+        callout: "warning",
+        calloutTitle: "",
+        calloutFold: "closed",
+        calloutVariant: "obsidian",
+        calloutLabel: "warning",
+      });
+      expect(editor.state.doc.textContent).not.toContain("/quote");
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it("defaults /quote to the quote callout kind", () => {
+    const editor = makeQuoteEditor();
+    try {
+      editor.commands.setContent("<p>/quote</p>");
+      editor.commands.focus("end");
+      setSlashMenuState(editor, 1);
+
+      const command = getMatchingSlashCommands(editor)[0];
+      command!.run(editor, createSlashCommandArguments(command!, {}));
+
+      let callout: unknown;
+      editor.state.doc.descendants((node) => {
+        if (node.type.name === "blockquote") {
+          callout = node.attrs.callout;
+        }
+      });
+      expect(callout).toBe("quote");
     } finally {
       editor.destroy();
     }

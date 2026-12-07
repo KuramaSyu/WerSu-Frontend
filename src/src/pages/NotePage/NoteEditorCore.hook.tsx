@@ -61,6 +61,7 @@ import { NoteReferenceAutocompleteExtension } from "../../components/Editor/Note
 import { CustomHtml } from "../../components/Editor/CustomHtml";
 import { CustomHardBreak } from "../../components/Editor/CustomHardBreak";
 import { CustomDetails } from "../../components/Editor/CustomDetails";
+import { CustomBlockquote } from "../../components/Editor/View/CustomBlockquote";
 import { SlashCommandComposerExtension, SlashMenuStateExtension } from "../../components/Editor/SlashCommandMenu";
 import { getAttachmentApi } from "../../api/AttachmentApi";
 import { AttachmentLinkBuilder } from "../../api/utils/AttachmentLInkBuilder";
@@ -220,8 +221,11 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
           // Replaced by CustomLink so /api/... hrefs render with the backend origin prepended.
           link: false,
           hardBreak: false,
+          blockquote: false,
         }),
         CustomHardBreak,
+        // Obsidian-style callouts (`> [!info] ...`) with optional folding.
+        CustomBlockquote,
         // Stamps heading slugs as DOM ids (decorations, not imperative
         // assignment) so they survive collaborative re-renders.
         HeadingIds,

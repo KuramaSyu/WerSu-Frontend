@@ -157,6 +157,21 @@ describe("markdownPreview", () => {
     expect(markdownPreview("> quoted\n>> nested")).toBe("quoted nested");
   });
 
+  it("strips Obsidian callout markers but keeps title and body", () => {
+    expect(
+      markdownPreview("> [!warning]- Be careful\n> Check the logs"),
+    ).toBe("Be careful Check the logs");
+  });
+
+  it("strips MkDocs and Docusaurus callout fences", () => {
+    expect(
+      markdownPreview('!!! warning "Be careful"\n    Check the logs'),
+    ).toBe("Be careful Check the logs");
+    expect(markdownPreview(":::info Custom title\nInfo body\n:::")).toBe(
+      "Custom title Info body",
+    );
+  });
+
   it("removes bold and italic markers but keeps the wrapped text", () => {
     expect(markdownPreview("**bold** and __also__ and *em* and _more_")).toBe(
       "bold and also and em and more",

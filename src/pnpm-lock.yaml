@@ -77,6 +77,9 @@ importers:
       '@tiptap/core':
         specifier: ^3.26.1
         version: 3.31.3(@tiptap/pm@3.31.3)
+      '@tiptap/extension-blockquote':
+        specifier: ^3.31.3
+        version: 3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3)
       '@tiptap/extension-code-block-lowlight':
         specifier: ^3.26.0
         version: 3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/extension-code-block@3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3)(highlight.js@11.11.2)(lowlight@3.3.0)
@@ -176,6 +179,9 @@ importers:
       node-vibrant:
         specifier: ^4.0.4
         version: 4.0.4
+      prosemirror-model:
+        specifier: ^1.25.11
+        version: 1.25.11
       react:
         specifier: ^19.2.0
         version: 19.3.0

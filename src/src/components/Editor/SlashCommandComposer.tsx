@@ -227,8 +227,43 @@ export const SlashCommandComposer = ({
           )
         : staticSuggestions
       : asyncSuggestions;
-    return sourceOptions.slice(0, MAX_SUGGESTIONS);
-  }, [staticSuggestions, query, asyncSuggestions]);
+    const limited = sourceOptions.slice(0, MAX_SUGGESTIONS);
+
+    // Put the argument's default first. Tab chooses the highlighted item,
+    // so an empty argument then autofills its default without typing.
+    const defaultValue = focusedArg?.defaultValue?.trim();
+    if (!defaultValue) {
+      return limited;
+    }
+
+    const defaultIndex = limited.findIndex(
+      (option) => option.value === defaultValue,
+    );
+    if (defaultIndex > 0) {
+      return [
+        limited[defaultIndex],
+        ...limited.slice(0, defaultIndex),
+        ...limited.slice(defaultIndex + 1),
+      ];
+    }
+    if (defaultIndex === 0 || normalizedQuery.length > 0) {
+      return limited;
+    }
+
+    return [
+      {
+        value: defaultValue,
+        label: defaultValue,
+        description: "Default",
+      },
+      ...limited,
+    ].slice(0, MAX_SUGGESTIONS);
+  }, [
+    staticSuggestions,
+    query,
+    asyncSuggestions,
+    focusedArg?.defaultValue,
+  ]);
   const suggestionsLoading = asyncSuggestionsLoading && !staticSuggestions;
   const suggestionsDismissed =
     Boolean(focusedArg) && suggestionsDismissedFor === focusedArg?.name;
@@ -335,13 +370,6 @@ export const SlashCommandComposer = ({
     setFocusedName(argument.name);
   };
 
-  const advance = () => {
-    if (includedArgs.length === 0) return;
-    const nextIndex =
-      focusedIndex >= 0 ? (focusedIndex + 1) % includedArgs.length : 0;
-    focusArgument(includedArgs[nextIndex]);
-  };
-
   const chooseSuggestion = (option: SlashCommandArgumentOption | undefined) => {
     if (!option || !focusedArg) return;
     setValues((previous) => ({
@@ -349,28 +377,41 @@ export const SlashCommandComposer = ({
       [focusedArg.name]: option.value,
     }));
     setError(null);
-    const nextIndex =
-      focusedIndex >= 0 ? (focusedIndex + 1) % includedArgs.length : 0;
-    if (includedArgs[nextIndex] && nextIndex !== focusedIndex) {
-      focusArgument(includedArgs[nextIndex]);
+    // Mouse selection fills the field and moves forward if there is another
+    // argument. It never wraps back to the first field.
+    const next = includedArgs[focusedIndex + 1];
+    if (next) {
+      focusArgument(next);
     } else {
       setSuggestionsDismissedFor(focusedArg.name);
     }
   };
 
-  const resolvedValue = (argument: SlashCommandArgument): string =>
-    (values[argument.name]?.trim() || argument.defaultValue?.trim() || "").trim();
+  const resolvedValue = (
+    argument: SlashCommandArgument,
+    source: Readonly<Record<string, string>> = values,
+  ): string =>
+    (source[argument.name]?.trim() || argument.defaultValue?.trim() || "").trim();
 
-  const tryExecute = () => {
+  const tryExecute = (source: Readonly<Record<string, string>> = values) => {
     const missing = includedArgs.find(
-      (argument) => argument.required && !resolvedValue(argument),
+      (argument) => argument.required && !resolvedValue(argument, source),
     );
     if (missing) {
       setError(`Please enter a value for “${missing.name}”.`);
       focusArgument(missing);
       return;
     }
-    controller.execute(values, Array.from(removedArgs));
+    controller.execute({ ...source }, Array.from(removedArgs));
+  };
+
+  const tabNextArgumentOrExecute = (source: Readonly<Record<string, string>>) => {
+    const next = includedArgs[focusedIndex + 1];
+    if (next) {
+      focusArgument(next);
+      return;
+    }
+    tryExecute(source);
   };
 
   const removeFocusedArg = () => {
@@ -418,21 +459,34 @@ export const SlashCommandComposer = ({
 
     if (event.key === "Enter") {
       event.preventDefault();
-      if (autocompleteOpen && suggestions[safeSuggestionIndex]) {
-        chooseSuggestion(suggestions[safeSuggestionIndex]);
-        return;
-      }
+      // Enter always finishes the command. Missing required arguments use
+      // their defaults; the highlighted autocomplete row is not applied.
       tryExecute();
       return;
     }
 
     if (event.key === "Tab") {
       event.preventDefault();
-      if (autocompleteOpen && suggestions[safeSuggestionIndex]) {
-        chooseSuggestion(suggestions[safeSuggestionIndex]);
+      const suggestion =
+        autocompleteOpen && focusedArg
+          ? suggestions[safeSuggestionIndex]
+          : undefined;
+
+      if (suggestion && focusedArg) {
+        const nextValues = {
+          ...values,
+          [focusedArg.name]: suggestion.value,
+        };
+        setValues(nextValues);
+        setError(null);
+        setSuggestionsDismissedFor(null);
+        tabNextArgumentOrExecute(nextValues);
         return;
       }
-      advance();
+
+      // No suggestion to apply: move to the next argument, or create the
+      // block when this was the last one.
+      tabNextArgumentOrExecute(values);
       return;
     }
 
