@@ -15,8 +15,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import {
+  SMART_TEXT_REPLACEMENT_DISABLE_MS,
   SmartTextReplacement,
+  disableSmartTextReplacement,
+  getSmartTextReplacementState,
   smartTextReplacementPluginKey,
+  undoSmartTextCorrection,
 } from "./SmartTextReplacement";
 
 function makeEditor(): Editor {
@@ -104,6 +108,16 @@ const dispatchKeyDown = (editor: Editor, key: string): boolean => {
     event: { key: string },
   ) => boolean | void;
   return Boolean(plainHandler(editor.view, { key }));
+};
+
+/**
+ * Types one or more characters like a real keypress: asks the plugin
+ * first, then falls back to a plain insertion when the plugin declines.
+ */
+const typeText = (editor: Editor, text: string): void => {
+  const { from, to } = editor.state.selection;
+  if (dispatchTextInput(editor, from, to, text)) return;
+  editor.view.dispatch(editor.state.tr.insertText(text, from, to));
 };
 
 describe("SmartTextReplacement", () => {
@@ -252,5 +266,110 @@ describe("SmartTextReplacement", () => {
 
     expect(dispatchKeyDown(editor, "Backspace")).toBe(false);
     expect(editor.state.doc.textContent).toBe("hello–x");
+  });
+
+  it("keeps the chip correction after a later edit but disables Backspace undo", () => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p>hello</p>");
+    editor.commands.focus("end");
+    expect(dispatchTextInput(editor, 6, 6, "--")).toBe(true);
+    expect(getSmartTextReplacementState(editor.state).correction?.pattern).toBe(
+      "--",
+    );
+
+    editor.commands.insertContentAt(7, "x");
+    const state = getSmartTextReplacementState(editor.state);
+    expect(state.correction?.from).toBe(6);
+    expect(state.correction?.to).toBe(7);
+    expect(state.canUndoWithBackspace).toBe(false);
+  });
+
+  it("completes `---` at the start of a new line into a divider", () => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p></p>");
+    editor.commands.focus("end");
+
+    typeText(editor, "-");
+    typeText(editor, "-");
+    // The first two dashes still become an en-dash, as requested.
+    expect(editor.state.doc.textContent).toBe("–");
+    typeText(editor, "-");
+
+    expect(editor.state.doc.firstChild?.type.name).toBe("horizontalRule");
+    expect(editor.state.doc.childCount).toBe(2);
+    expect(editor.state.doc.lastChild?.type.name).toBe("paragraph");
+    expect(getSmartTextReplacementState(editor.state).correction?.pattern).toBe(
+      "---",
+    );
+  });
+
+  it("completes a pasted/atomic `---` on a new line into a divider", () => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p></p>");
+    editor.commands.focus("end");
+
+    expect(dispatchTextInput(editor, 1, 1, "---")).toBe(true);
+    expect(editor.state.doc.firstChild?.type.name).toBe("horizontalRule");
+  });
+
+  it("does not turn `---` into a divider when the line already has text", () => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p>hello</p>");
+    editor.commands.focus("end");
+
+    typeText(editor, "-");
+    typeText(editor, "-");
+    typeText(editor, "-");
+
+    expect(editor.state.doc.firstChild?.type.name).toBe("paragraph");
+    expect(editor.state.doc.textContent).toBe("hello–-");
+  });
+
+  it("restores `---` when Backspace follows a divider correction", () => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p></p>");
+    editor.commands.focus("end");
+
+    typeText(editor, "-");
+    typeText(editor, "-");
+    typeText(editor, "-");
+    expect(editor.state.doc.firstChild?.type.name).toBe("horizontalRule");
+
+    expect(dispatchKeyDown(editor, "Backspace")).toBe(true);
+    expect(editor.state.doc.firstChild?.type.name).toBe("paragraph");
+    expect(editor.state.doc.textContent).toBe("---");
+    expect(getSmartTextReplacementState(editor.state).correction).toBeNull();
+  });
+
+  it("can undo a correction through the chip helper", () => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p>hello</p>");
+    editor.commands.focus("end");
+    expect(dispatchTextInput(editor, 6, 6, "->")).toBe(true);
+    expect(editor.state.doc.textContent).toBe("hello→");
+
+    expect(undoSmartTextCorrection(editor.view)).toBe(true);
+    expect(editor.state.doc.textContent).toBe("hello->");
+    expect(getSmartTextReplacementState(editor.state).correction).toBeNull();
+  });
+
+  it("disables completions for 30 seconds in this editor only", () => {
+    const editor = freshEditor();
+    const other = freshEditor();
+    editor.commands.setContent("<p></p>");
+    other.commands.setContent("<p></p>");
+    editor.commands.focus("end");
+    other.commands.focus("end");
+
+    const before = Date.now();
+    disableSmartTextReplacement(editor.view, before);
+    const state = getSmartTextReplacementState(editor.state);
+    expect(state.disabledUntil).toBe(before + SMART_TEXT_REPLACEMENT_DISABLE_MS);
+
+    // While suspended the handler declines even a matching sequence.
+    expect(dispatchTextInput(editor, 1, 1, "--")).toBe(false);
+    // Another editor is unaffected.
+    expect(dispatchTextInput(other, 1, 1, "--")).toBe(true);
+    expect(other.state.doc.textContent).toBe("–");
   });
 });

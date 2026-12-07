@@ -1,11 +1,18 @@
 // ProseMirror extension that rewrites common ASCII sequences into typographic
 // glyphs as the user types. Inspired by Markdown smartypants rules.
 //
-// Today this only handles a handful of patterns that are unambiguous and
-// safe to substitute: `--` -> en-dash, `->` -> right arrow, `=>` -> double
-// right arrow. Each rule is keyed on the last few characters of the text
-// that would appear immediately before the caret if the default text
-// insertion went through.
+// Today this handles a handful of patterns that are unambiguous and safe to
+// substitute: `--` -> en-dash, `->` -> right arrow, `=>` -> double right arrow
+// and, at the start of a fresh line, `---` -> horizontal rule ("divider").
+// Each glyph rule is keyed on the last few characters of the text that would
+// appear immediately before the caret if the default text insertion went
+// through.
+//
+// `--` and `---` overlap, and `--` is substituted eagerly. Typing the third
+// dash therefore cannot be matched by a plain `---` rule: the document already
+// contains an en-dash (`–-` at the line start). The divider rule accepts both
+// spellings, so the common per-keystroke path still completes `---` into a
+// divider while `--` alone remains an en-dash.
 //
 // Two guard rails keep the substitution out of the user's way:
 //   1. It is disabled inside code contexts (`codeBlock` nodes and the
@@ -15,10 +22,21 @@
 //      restoring the original ASCII sequence so it can be typed
 //      literally. Typing the sequence again re-triggers the
 //      substitution, so the rewrite is never a one-way trap.
+//
+// Every correction also records a short-lived chip state (see
+// `SmartTextReplacementChip`) that lets the user undo it with a click or
+// suspend all completions in this editor for a short while.
 
 import { Extension } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";
-import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import {
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type Transaction,
+} from "@tiptap/pm/state";
+import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { EditorView } from "@tiptap/pm/view";
 
 interface SmartReplacementRule {
   /** ASCII sequence that triggers the substitution. */
@@ -38,6 +56,17 @@ const smartReplacementRules: SmartReplacementRule[] = [
   { pattern: "=>", replacement: "⇒" },
 ];
 
+/** How long the undo/suspend chip stays visible above a correction. */
+export const SMART_TEXT_REPLACEMENT_CHIP_MS = 10_000;
+/** How long the chip's "disable" button suspends completions. */
+export const SMART_TEXT_REPLACEMENT_DISABLE_MS = 30_000;
+
+const EN_DASH = "–";
+const DIVIDER_PATTERN = "---";
+// What the line looks like just before the third dash when the first two
+// dashes already became an en-dash.
+const EN_DASH_DIVIDER_PREFIX = `${EN_DASH}-`;
+
 const smartTextReplacementPluginKey = new PluginKey("smartTextReplacement");
 
 // Exported so tests can identify this plugin via reference equality
@@ -46,32 +75,49 @@ const smartTextReplacementPluginKey = new PluginKey("smartTextReplacement");
 // `PluginKey`, so identity is the only reliable way to look it up.
 export { smartTextReplacementPluginKey };
 
-/** Records the most recent auto-substitution so Backspace can undo it.
+/** A correction this extension made, plus where it lives in the document.
  *
- *  `from` is the document position where the inserted glyph starts;
- *  `replacement` is the glyph that was inserted; `pattern` is the ASCII
- *  sequence it replaced. */
-interface PendingSubstitution {
+ *  `from` / `to` address the inserted glyph (or the horizontal-rule node)
+ *  and are remapped when later edits move the surrounding text. `pattern`
+ *  is the ASCII sequence to restore when the correction is undone. */
+export interface SmartTextCorrection {
+  kind: "glyph" | "divider";
   from: number;
-  replacement: string;
+  to: number;
   pattern: string;
+  /** The inserted glyph; empty for a divider (which is a node). */
+  replacement: string;
+  /** Wall-clock deadline for the chip. */
+  expiresAt: number;
 }
 
 /**
- * Where the last substitution is remembered. It lives on the plugin's
- * `state` (not in a closure) so that *any* transaction that isn't our
- * substitution invalidates it — moving the caret, typing another
- * character, pasting, undo/redo, collaborative updates, etc. Without
- * this, a stale entry could undo a substitution long after the user
- * has moved on.
+ * Where the most recent substitution is remembered. It lives on the
+ * plugin's `state` (not in a closure) so that document transactions can
+ * keep the chip anchored or invalidate it when the corrected content is
+ * altered.
  */
-interface SmartTextReplacementState {
-  pending: PendingSubstitution | null;
+export interface SmartTextReplacementState {
+  correction: SmartTextCorrection | null;
+  /** True only until the next user edit/selection change. */
+  canUndoWithBackspace: boolean;
+  /** Timestamp before which no completion may fire in this editor. */
+  disabledUntil: number;
 }
 
-const META_KEY = "smartTextReplacement:substitution";
+interface SmartTextReplacementMeta {
+  correction?: SmartTextCorrection | null;
+  canUndoWithBackspace?: boolean;
+  disabledUntil?: number;
+}
 
-const initialReplacementState: SmartTextReplacementState = { pending: null };
+const META_KEY = "smartTextReplacement:correction";
+
+const initialReplacementState: SmartTextReplacementState = {
+  correction: null,
+  canUndoWithBackspace: false,
+  disabledUntil: 0,
+};
 
 /**
  * @returns how many characters immediately before the insertion point we
@@ -117,14 +163,185 @@ const isCodeContext = (state: EditorState, pos: number): boolean => {
   return false;
 };
 
-/** Reads the pending substitution recorded by the reducer. */
-const getPendingSubstitution = (
+/** Reads the plugin state. */
+export const getSmartTextReplacementState = (
   state: EditorState,
-): PendingSubstitution | null =>
-  (
-    smartTextReplacementPluginKey.getState(state) as
-      SmartTextReplacementState | undefined
-  )?.pending ?? null;
+): SmartTextReplacementState =>
+  (smartTextReplacementPluginKey.getState(state) as
+    | SmartTextReplacementState
+    | undefined) ?? initialReplacementState;
+
+/** True while completions are suspended for this editor. */
+export const isSmartTextReplacementDisabled = (
+  state: EditorState,
+  now = Date.now(),
+): boolean => now < getSmartTextReplacementState(state).disabledUntil;
+
+/** Whether the recorded correction still exists at its recorded position. */
+const isCorrectionIntact = (
+  doc: ProseMirrorNode,
+  correction: SmartTextCorrection,
+): boolean => {
+  if (correction.kind === "glyph") {
+    return (
+      doc.textBetween(correction.from, correction.to, "\n", "\n") ===
+      correction.replacement
+    );
+  }
+
+  const node = doc.nodeAt(correction.from);
+  return (
+    node?.type.name === "horizontalRule" &&
+    correction.to === correction.from + 1
+  );
+};
+
+/**
+ * Keeps a chip anchored across edits by remapping its range. Edits that
+ * touch the corrected content itself invalidate the chip (and therefore
+ * the undo target).
+ */
+const mapCorrection = (
+  tr: Transaction,
+  correction: SmartTextCorrection,
+): SmartTextCorrection | null => {
+  if (!tr.docChanged) return correction;
+
+  const from = tr.mapping.map(correction.from, 1);
+  const to = tr.mapping.map(correction.to, -1);
+  if (to <= from) return null;
+
+  const mapped: SmartTextCorrection = { ...correction, from, to };
+  return isCorrectionIntact(tr.doc, mapped) ? mapped : null;
+};
+
+/**
+ * Replaces an empty (or `--`/`–-`-only) paragraph at the start of a line
+ * with a horizontal rule followed by an empty paragraph. Returns true when
+ * the input was consumed.
+ */
+const tryInsertDivider = (
+  view: EditorView,
+  from: number,
+  to: number,
+  text: string,
+): boolean => {
+  const { state } = view;
+  const $from = state.doc.resolve(from);
+
+  if (!$from.parent.isTextblock || from !== $from.end()) return false;
+
+  const lineStart = $from.start();
+  const before = state.doc.textBetween(lineStart, from, "\n", "\n");
+  const candidate = before + text;
+  const isDivider =
+    candidate === DIVIDER_PATTERN || candidate === EN_DASH_DIVIDER_PREFIX;
+  if (!isDivider) return false;
+
+  const hrType = state.schema.nodes.horizontalRule;
+  const paragraphType = state.schema.nodes.paragraph;
+  if (!hrType || !paragraphType) return false;
+
+  const paragraphDepth = $from.depth;
+  if (paragraphDepth < 1) return false;
+
+  const paragraphStart = $from.before(paragraphDepth);
+  const paragraphEnd = $from.after(paragraphDepth);
+  const parent = $from.node(paragraphDepth - 1);
+  const index = $from.index(paragraphDepth - 1);
+
+  const rule = hrType.create();
+  const trailing = paragraphType.create();
+  if (!parent.canReplace(index, index + 1, Fragment.fromArray([rule, trailing]))) {
+    return false;
+  }
+
+  const tr = state.tr.replaceWith(paragraphStart, paragraphEnd, [rule, trailing]);
+  const correction: SmartTextCorrection = {
+    kind: "divider",
+    from: paragraphStart,
+    to: paragraphStart + 1,
+    pattern: DIVIDER_PATTERN,
+    replacement: "",
+    expiresAt: Date.now() + SMART_TEXT_REPLACEMENT_CHIP_MS,
+  };
+  // Put the caret in the fresh paragraph after the rule.
+  tr.setSelection(TextSelection.create(tr.doc, paragraphStart + 2));
+  tr.setMeta(META_KEY, {
+    correction,
+    canUndoWithBackspace: true,
+  } satisfies SmartTextReplacementMeta);
+  view.dispatch(tr);
+  return true;
+};
+
+/** Restores the ASCII sequence for the current correction. */
+export const undoSmartTextCorrection = (view: EditorView): boolean => {
+  const state = view.state;
+  const correction = getSmartTextReplacementState(state).correction;
+  if (!correction || !isCorrectionIntact(state.doc, correction)) return false;
+
+  const tr = state.tr;
+
+  if (correction.kind === "glyph") {
+    tr.insertText(correction.pattern, correction.from, correction.to);
+  } else {
+    const paragraphType = state.schema.nodes.paragraph;
+    if (!paragraphType) return false;
+    const text = correction.pattern
+      ? state.schema.text(correction.pattern)
+      : undefined;
+    const paragraph = paragraphType.create(null, text);
+    // The divider rule inserted an empty paragraph after the rule. If it
+    // is still empty, remove it too so undo restores the original single
+    // `---` line. If the user already typed there, keep their text.
+    const trailing = state.doc.nodeAt(correction.to);
+    const trailingIsEmpty =
+      trailing?.type === paragraphType && trailing.content.size === 0;
+    const undoTo = trailingIsEmpty
+      ? correction.to + trailing.nodeSize
+      : correction.to;
+    tr.replaceWith(correction.from, undoTo, paragraph);
+    tr.setSelection(
+      TextSelection.create(tr.doc, correction.from + 1 + correction.pattern.length),
+    );
+  }
+
+  tr.setMeta(META_KEY, {
+    correction: null,
+    canUndoWithBackspace: false,
+  } satisfies SmartTextReplacementMeta);
+  view.dispatch(tr);
+  return true;
+};
+
+/**
+ * Suspends all completions in this editor for `SMART_TEXT_REPLACEMENT_DISABLE_MS`
+ * and dismisses the current chip.
+ */
+export const disableSmartTextReplacement = (
+  view: EditorView,
+  now = Date.now(),
+): void => {
+  const tr = view.state.tr;
+  tr.setMeta(META_KEY, {
+    correction: null,
+    canUndoWithBackspace: false,
+    disabledUntil: now + SMART_TEXT_REPLACEMENT_DISABLE_MS,
+  } satisfies SmartTextReplacementMeta);
+  view.dispatch(tr);
+};
+
+/** Dismisses the chip without touching the document. */
+export const dismissSmartTextCorrection = (view: EditorView): void => {
+  if (!getSmartTextReplacementState(view.state).correction) return;
+  const tr = view.state.tr;
+  tr.setMeta(META_KEY, {
+    correction: null,
+    canUndoWithBackspace: false,
+  } satisfies SmartTextReplacementMeta);
+  view.dispatch(tr);
+};
 
 export const SmartTextReplacement = Extension.create({
   name: "smartTextReplacement",
@@ -137,17 +354,46 @@ export const SmartTextReplacement = Extension.create({
         state: {
           init: () => initialReplacementState,
           apply(tr: Transaction, value: SmartTextReplacementState) {
-            // Our own substitution sets the next value via metadata; any
-            // other document/selection change clears the pending undo.
             const meta = tr.getMeta(META_KEY) as
-              PendingSubstitution | null | undefined;
+              | SmartTextReplacementMeta
+              | undefined;
+
             if (meta !== undefined) {
-              return { pending: meta };
+              return {
+                correction:
+                  meta.correction !== undefined
+                    ? meta.correction
+                    : value.correction,
+                canUndoWithBackspace:
+                  meta.correction !== undefined
+                    ? (meta.canUndoWithBackspace ?? false)
+                    : (meta.canUndoWithBackspace ??
+                      value.canUndoWithBackspace),
+                disabledUntil:
+                  meta.disabledUntil !== undefined
+                    ? meta.disabledUntil
+                    : value.disabledUntil,
+              };
             }
-            if (value.pending && (tr.docChanged || tr.selectionSet)) {
-              return { pending: null };
+
+            let correction = value.correction;
+            if (correction) {
+              correction = mapCorrection(tr, correction);
             }
-            return value;
+
+            const canUndoWithBackspace =
+              value.canUndoWithBackspace && !(tr.docChanged || tr.selectionSet)
+                ? true
+                : false;
+
+            if (
+              correction === value.correction &&
+              canUndoWithBackspace === value.canUndoWithBackspace
+            ) {
+              return value;
+            }
+
+            return { ...value, correction, canUndoWithBackspace };
           },
         },
 
@@ -164,10 +410,23 @@ export const SmartTextReplacement = Extension.create({
            * the rule's glyph in a single transaction.
            */
           handleTextInput(view, from, to, text) {
-            // Code is literal by default: keep `--`, `->`, and `=>`
-            // exactly as typed inside code blocks and inline code.
+            // The chip's "disable 30s" button pauses every completion in
+            // this editor, so the user can type literal ASCII freely.
+            if (isSmartTextReplacementDisabled(view.state)) {
+              return false;
+            }
+
+            // Code is literal by default: keep `--`, `---`, `->`, and
+            // `=>` exactly as typed inside code blocks and inline code.
             if (isCodeContext(view.state, from)) {
               return false;
+            }
+
+            // `---` on a new line becomes a divider. This must run before
+            // the glyph rules, and it accepts both the literal `---` and
+            // the eager `–-` form left by the `--` -> en-dash rule.
+            if (tryInsertDivider(view, from, to, text)) {
+              return true;
             }
 
             const windowSize = maxRuleLength();
@@ -203,10 +462,16 @@ export const SmartTextReplacement = Extension.create({
                 to,
               );
               tr.setMeta(META_KEY, {
-                from: glyphFrom,
-                replacement: rule.replacement,
-                pattern: rule.pattern,
-              } satisfies PendingSubstitution);
+                correction: {
+                  kind: "glyph",
+                  from: glyphFrom,
+                  to: glyphFrom + rule.replacement.length,
+                  pattern: rule.pattern,
+                  replacement: rule.replacement,
+                  expiresAt: Date.now() + SMART_TEXT_REPLACEMENT_CHIP_MS,
+                },
+                canUndoWithBackspace: true,
+              } satisfies SmartTextReplacementMeta);
               view.dispatch(tr);
               return true;
             }
@@ -217,46 +482,59 @@ export const SmartTextReplacement = Extension.create({
           /**
            * Backspace immediately after an auto-substitution restores the
            * original ASCII sequence instead of deleting the glyph. The
-           * pending state is cleared, so the user can either keep the
-           * literal characters or delete/retype a character to trigger
-           * the substitution again.
+           * chip state is cleared as well, so no stale undo affordance
+           * remains above the text.
            */
           handleKeyDown(view, event) {
             if (event.key !== "Backspace") {
               return false;
             }
 
-            const pending = getPendingSubstitution(view.state);
-            if (!pending) {
+            const data = getSmartTextReplacementState(view.state);
+            const correction = data.correction;
+            if (!data.canUndoWithBackspace || !correction) {
+              return false;
+            }
+
+            // Chips expire after a short while; after that Backspace is
+            // ordinary deletion again.
+            if (Date.now() >= correction.expiresAt) {
               return false;
             }
 
             const { selection } = view.state;
-            const glyphEnd = pending.from + pending.replacement.length;
-            if (!selection.empty || selection.from !== glyphEnd) {
-              return false;
+
+            if (correction.kind === "glyph") {
+              if (!selection.empty || selection.from !== correction.to) {
+                return false;
+              }
+              if (!isCorrectionIntact(view.state.doc, correction)) {
+                return false;
+              }
+
+              const tr = view.state.tr.insertText(
+                correction.pattern,
+                correction.from,
+                correction.to,
+              );
+              tr.setMeta(META_KEY, {
+                correction: null,
+                canUndoWithBackspace: false,
+              } satisfies SmartTextReplacementMeta);
+              view.dispatch(tr);
+              return true;
             }
 
-            // Guard against the glyph having been altered in a way the
-            // reducer didn't observe (e.g. a collaborative splice).
-            const currentGlyph = view.state.doc.textBetween(
-              pending.from,
-              glyphEnd,
-              "\n",
-              "\n",
-            );
-            if (currentGlyph !== pending.replacement) {
+            // Divider: the caret sits in the empty paragraph after the
+            // rule. Backspace restores the `---` line.
+            const expectedCaret = correction.to + 1;
+            if (!selection.empty || selection.from !== expectedCaret) {
               return false;
             }
-
-            const tr = view.state.tr.insertText(
-              pending.pattern,
-              pending.from,
-              glyphEnd,
-            );
-            tr.setMeta(META_KEY, null);
-            view.dispatch(tr);
-            return true;
+            if (!isCorrectionIntact(view.state.doc, correction)) {
+              return false;
+            }
+            return undoSmartTextCorrection(view);
           },
         },
       }),

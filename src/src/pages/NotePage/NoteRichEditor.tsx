@@ -19,6 +19,7 @@ import {
 } from "../../components/Editor/BubbleMenus";
 import { SlashCommandMenu } from "../../components/Editor/SlashCommandMenu";
 import { NoteReferenceAutocompleteMenu } from "../../components/Editor/NoteReferenceAutocompleteMenu";
+import { SmartTextReplacementChip } from "../../components/Editor/SmartTextReplacementChip";
 import { ThemedEditorBox } from "../../components/Editor/ThemedEditorBox";
 import {
   EditorRightClickMenu,
@@ -73,6 +74,7 @@ const NoteRichEditorImpl: React.FC<NoteRichEditorProps> = ({
         extraCommands={extraCommands}
       />
       <NoteReferenceAutocompleteMenu editor={editor} enabled={editMode} />
+      <SmartTextReplacementChip editor={editor} enabled={editMode} />
       <Box
         className="editor-drag-region"
         onDoubleClick={handleDoubleClick}
