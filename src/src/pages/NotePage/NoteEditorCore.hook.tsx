@@ -56,6 +56,7 @@ import { CustomImage } from "../../components/Editor/View/CustomImage";
 import { CustomLink } from "../../components/Editor/View/CustomLink";
 import { CustomSvgLink } from "../../components/Editor/View/CustomSvgLink";
 import { CustomNoteReference } from "../../components/Editor/View/CustomNoteReference";
+import { CustomStatusIcon } from "../../components/Editor/View/CustomStatusIcon";
 import { NoteReferenceAutocompleteExtension } from "../../components/Editor/NoteReferenceAutocomplete";
 import { CustomHtml } from "../../components/Editor/CustomHtml";
 import { CustomHardBreak } from "../../components/Editor/CustomHardBreak";
@@ -229,6 +230,9 @@ export const useNoteEditor = (params: UseNoteEditorParams): Editor | null => {
         // pills. The node stores raw targets only; resolved content is
         // loaded by its modal and never written back to note.content.
         CustomNoteReference,
+        // Confluence/Jira-style emoticon tokens such as `(-)`, `(x)`,
+        // `(/)`, and `(i)` render as inline status icons.
+        CustomStatusIcon,
         // `{{` auto-closes to `{{|}}`; the menu attached in
         // NoteRichEditor searches notes for the word inside the braces.
         NoteReferenceAutocompleteExtension,

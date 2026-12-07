@@ -4,9 +4,10 @@
 // Today this handles a handful of patterns that are unambiguous and safe to
 // substitute: `--` -> en-dash, `->` -> right arrow, `=>` -> double right arrow
 // and, at the start of a fresh line, `---` -> horizontal rule ("divider").
-// Each glyph rule is keyed on the last few characters of the text that would
-// appear immediately before the caret if the default text insertion went
-// through.
+// It also completes Confluence/Jira-style status emoticons: `(-)`, `(x)`,
+// `(/)`, and `(i)` become inline MUI status icons. Each rule is keyed on the
+// last few characters of the text that would appear immediately before the
+// caret if the default text insertion went through.
 //
 // `--` and `---` overlap, and `--` is substituted eagerly. Typing the third
 // dash therefore cannot be matched by a plain `---` rule: the document already
@@ -37,6 +38,10 @@ import {
 } from "@tiptap/pm/state";
 import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
+import {
+  SMART_STATUS_ICON_RULES,
+  STATUS_ICON_NODE_NAME,
+} from "./StatusIcon";
 
 interface SmartReplacementRule {
   /** ASCII sequence that triggers the substitution. */
@@ -81,7 +86,7 @@ export { smartTextReplacementPluginKey };
  *  and are remapped when later edits move the surrounding text. `pattern`
  *  is the ASCII sequence to restore when the correction is undone. */
 export interface SmartTextCorrection {
-  kind: "glyph" | "divider";
+  kind: "glyph" | "divider" | "statusIcon";
   from: number;
   to: number;
   pattern: string;
@@ -127,6 +132,13 @@ const initialReplacementState: SmartTextReplacementState = {
 const maxRuleLength = (): number =>
   smartReplacementRules.reduce(
     (max, rule) => Math.max(max, rule.pattern.length),
+    0,
+  );
+
+/** Longest status-emoticon token, e.g. `(-)`. */
+const maxStatusTokenLength = (): number =>
+  SMART_STATUS_ICON_RULES.reduce(
+    (max, rule) => Math.max(max, rule.token.length),
     0,
   );
 
@@ -186,6 +198,13 @@ const isCorrectionIntact = (
     return (
       doc.textBetween(correction.from, correction.to, "\n", "\n") ===
       correction.replacement
+    );
+  }
+
+  if (correction.kind === "statusIcon") {
+    return (
+      doc.nodeAt(correction.from)?.type.name === STATUS_ICON_NODE_NAME &&
+      correction.to === correction.from + 1
     );
   }
 
@@ -275,6 +294,68 @@ const tryInsertDivider = (
   return true;
 };
 
+/**
+ * Replaces a Confluence/Jira-style emoticon token (`(-)`, `(x)`,
+ * `(/)`, `(i)`) immediately before the caret with an inline status-icon
+ * node. Returns true when the input was consumed.
+ */
+const tryInsertStatusIcon = (
+  view: EditorView,
+  from: number,
+  to: number,
+  text: string,
+): boolean => {
+  const { state } = view;
+  const iconType = state.schema.nodes[STATUS_ICON_NODE_NAME];
+  if (!iconType) return false;
+
+  const windowSize = maxStatusTokenLength();
+  const textBefore = state.doc.textBetween(
+    Math.max(0, from - windowSize),
+    from,
+    "\n",
+    "\n",
+  );
+  const combined = textBefore + text;
+
+  for (const rule of SMART_STATUS_ICON_RULES) {
+    if (!combined.endsWith(rule.token)) continue;
+
+    const charsInText = Math.min(rule.token.length, text.length);
+    const charsInDoc = rule.token.length - charsInText;
+    const keptText = text.slice(0, text.length - charsInText);
+    const replaceFrom = from - charsInDoc;
+    const iconFrom = replaceFrom + keptText.length;
+
+    const content: ProseMirrorNode[] = [];
+    if (keptText) content.push(state.schema.text(keptText));
+    content.push(iconType.create({ kind: rule.kind }));
+
+    const tr = state.tr.replaceWith(
+      replaceFrom,
+      to,
+      Fragment.fromArray(content),
+    );
+    const correction: SmartTextCorrection = {
+      kind: "statusIcon",
+      from: iconFrom,
+      to: iconFrom + 1,
+      pattern: rule.token,
+      replacement: "",
+      expiresAt: Date.now() + SMART_TEXT_REPLACEMENT_CHIP_MS,
+    };
+    tr.setSelection(TextSelection.create(tr.doc, iconFrom + 1));
+    tr.setMeta(META_KEY, {
+      correction,
+      canUndoWithBackspace: true,
+    } satisfies SmartTextReplacementMeta);
+    view.dispatch(tr);
+    return true;
+  }
+
+  return false;
+};
+
 /** Restores the ASCII sequence for the current correction. */
 export const undoSmartTextCorrection = (view: EditorView): boolean => {
   const state = view.state;
@@ -283,7 +364,7 @@ export const undoSmartTextCorrection = (view: EditorView): boolean => {
 
   const tr = state.tr;
 
-  if (correction.kind === "glyph") {
+  if (correction.kind === "glyph" || correction.kind === "statusIcon") {
     tr.insertText(correction.pattern, correction.from, correction.to);
   } else {
     const paragraphType = state.schema.nodes.paragraph;
@@ -422,6 +503,11 @@ export const SmartTextReplacement = Extension.create({
               return false;
             }
 
+            // Confluence/Jira-style emoticon tokens become inline icons.
+            if (tryInsertStatusIcon(view, from, to, text)) {
+              return true;
+            }
+
             // `---` on a new line becomes a divider. This must run before
             // the glyph rules, and it accepts both the literal `---` and
             // the eager `–-` form left by the `--` -> en-dash rule.
@@ -504,7 +590,7 @@ export const SmartTextReplacement = Extension.create({
 
             const { selection } = view.state;
 
-            if (correction.kind === "glyph") {
+            if (correction.kind === "glyph" || correction.kind === "statusIcon") {
               if (!selection.empty || selection.from !== correction.to) {
                 return false;
               }

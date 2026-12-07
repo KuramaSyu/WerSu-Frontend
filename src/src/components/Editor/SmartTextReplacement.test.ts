@@ -14,6 +14,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import { StatusIcon } from "./StatusIcon";
 import {
   SMART_TEXT_REPLACEMENT_DISABLE_MS,
   SmartTextReplacement,
@@ -25,7 +26,7 @@ import {
 
 function makeEditor(): Editor {
   return new Editor({
-    extensions: [StarterKit, SmartTextReplacement],
+    extensions: [StarterKit, StatusIcon, SmartTextReplacement],
   });
 }
 
@@ -351,6 +352,61 @@ describe("SmartTextReplacement", () => {
     expect(undoSmartTextCorrection(editor.view)).toBe(true);
     expect(editor.state.doc.textContent).toBe("hello->");
     expect(getSmartTextReplacementState(editor.state).correction).toBeNull();
+  });
+
+  it.each([
+    ["(-)", "remove"],
+    ["(x)", "cancel"],
+    ["(/)", "check"],
+    ["(i)", "info"],
+  ])("completes `%s` into a `%s` status icon", (token, kind) => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p></p>");
+    editor.commands.focus("end");
+
+    for (const char of token) {
+      typeText(editor, char);
+    }
+
+    const icon = editor.state.doc.firstChild?.firstChild;
+    expect(icon?.type.name).toBe("statusIcon");
+    expect(icon?.attrs.kind).toBe(kind);
+    expect(getSmartTextReplacementState(editor.state).correction?.pattern).toBe(
+      token,
+    );
+  });
+
+  it("undoes a status icon back to its original token", () => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p></p>");
+    editor.commands.focus("end");
+
+    for (const char of "(-)") {
+      typeText(editor, char);
+    }
+    expect(editor.state.doc.firstChild?.firstChild?.type.name).toBe(
+      "statusIcon",
+    );
+
+    expect(undoSmartTextCorrection(editor.view)).toBe(true);
+    expect(editor.state.doc.textContent).toBe("(-)");
+    expect(getSmartTextReplacementState(editor.state).correction).toBeNull();
+  });
+
+  it("restores a status token when Backspace follows the completion", () => {
+    const editor = freshEditor();
+    editor.commands.setContent("<p></p>");
+    editor.commands.focus("end");
+
+    for (const char of "(x)") {
+      typeText(editor, char);
+    }
+    expect(editor.state.doc.firstChild?.firstChild?.type.name).toBe(
+      "statusIcon",
+    );
+
+    expect(dispatchKeyDown(editor, "Backspace")).toBe(true);
+    expect(editor.state.doc.textContent).toBe("(x)");
   });
 
   it("disables completions for 30 seconds in this editor only", () => {
