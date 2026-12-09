@@ -173,7 +173,10 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
                 scrollbarWidth: "thin",
                 scrollbarColor: `transparent transparent`,
                 "&:hover": {
-                  scrollbarColor: `${theme.palette.secondary.dark} transparent`,
+                  scrollbarColor: `${theme.elevate(
+                    theme.palette.background.paper,
+                    4,
+                  )} transparent`,
                 },
                 transition: theme.transitions.create(),
               }}

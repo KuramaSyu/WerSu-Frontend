@@ -115,7 +115,10 @@ export const RightRail: React.FC<RightRailProps> = ({ children, width }) => {
             scrollbarWidth: "thin",
             scrollbarColor: "transparent transparent",
             "&:hover": {
-              scrollbarColor: `${theme.palette.secondary.dark} transparent`,
+              scrollbarColor: `${theme.elevate(
+                theme.palette.background.paper,
+                4,
+              )} transparent`,
             },
             // Inner right gutter. Kept off the outer flex box because
             // that box is sized to the rail width: padding on it would

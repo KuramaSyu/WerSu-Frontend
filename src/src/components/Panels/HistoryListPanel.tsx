@@ -1,5 +1,12 @@
 import type { SxProps } from "@mui/material";
-import { Box, Stack, Tooltip, Typography, useTheme } from "@mui/material";
+import {
+  Box,
+  Divider,
+  Stack,
+  Tooltip,
+  Typography,
+  useTheme,
+} from "@mui/material";
 import type { Theme } from "@mui/material/styles";
 import { useThemeStore } from "../../zustand/useThemeStore";
 import React from "react";
@@ -195,7 +202,7 @@ export const HistoryListPanel: React.FC<HistoryListPanelProps> = ({
           {emptyText}
         </Typography>
       )}
-      <Stack spacing={spacing}>
+      <Stack spacing={spacing} divider={<Divider flexItem />}>
         {rows.map((row, index) => (
           <React.Fragment key={index}>{renderRow(row, index)}</React.Fragment>
         ))}

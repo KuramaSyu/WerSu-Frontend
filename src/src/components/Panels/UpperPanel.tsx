@@ -69,7 +69,7 @@ export const UpperPanel: React.FC<UpperPanelProps> = ({
           scrollbarColor: "transparent transparent",
           "&:hover": {
             scrollbarColor: (theme) =>
-              `${theme.palette.secondary.dark} transparent`,
+              `${theme.elevate(theme.palette.background.paper, 4)} transparent`,
           },
           // Right-rail-only left gutter: gives a first section's
           // `leftEdgeHandle` room to straddle the section border without
