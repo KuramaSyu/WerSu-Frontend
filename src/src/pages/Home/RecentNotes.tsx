@@ -5,6 +5,7 @@ import {
   CardContent,
   Chip,
   Divider,
+  Grid,
   Paper,
   Popover,
   Skeleton,
@@ -14,6 +15,8 @@ import {
 import { alpha } from "@mui/material/styles";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import { M1, M2, M3 } from "../../statics";
 import { useThemeStore } from "../../zustand/useThemeStore";
 import { useTagStore } from "../../zustand/useTagStore";
@@ -51,6 +54,10 @@ const clampLines = {
 /** Max folder / tag chips rendered before the rest collapse into "+N". */
 const MAX_META_CHIPS = 2;
 
+/** Books + tags take 4 of the 12 columns on desktop Grid rows. */
+const META_GRID_SIZE = { xs: 2, sm: 3, md: 4, lg: 4, xl: 4 } as const;
+
+
 /** Human label for a directory id, falling back through name to id. */
 const directoryName = (
   id: string,
@@ -76,20 +83,25 @@ const tagName = (
 const MetaChip: React.FC<{
   label: string;
   color?: string;
+  icon?: React.ReactElement;
   onClick?: () => void;
-}> = ({ label, color, onClick }) => (
+}> = ({ label, color, icon, onClick }) => (
   <Chip
     label={label}
     size="small"
     variant="outlined"
-    onClick={(event) => {
+    icon={icon}
+    onClick={(event: React.MouseEvent<HTMLDivElement>) => {
       event.stopPropagation();
       onClick?.();
     }}
-    onMouseDown={(event) => event.stopPropagation()}
+    onMouseDown={(event: React.MouseEvent<HTMLDivElement>) =>
+      event.stopPropagation()
+    }
     sx={{
       fontWeight: 400,
       "& .MuiChip-label": { fontWeight: 400, px: 1 },
+      "& .MuiChip-icon": { color: "inherit", fontSize: 14, ml: 0.75, mr: -0.25 },
       ...(color
         ? {
             color,
@@ -162,6 +174,12 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
   const updatedAt = stampValue ? new Date(stampValue) : null;
   const hasUpdatedAt = updatedAt !== null && !Number.isNaN(updatedAt.getTime());
 
+  // Drafts reserve an extra column for the hover action, which sits inside
+  // the title cell.
+  const titleGridSize = showActionColumn
+    ? { xs: 9, sm: 8, md: 7, lg: 7, xl: 7 }
+    : { xs: 8, sm: 7, md: 6, lg: 6, xl: 6 };
+
   // Hover popover showing the stripped content. Opening is debounced so
   // skimming across rows does not flash a card for every one.
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -196,7 +214,11 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
   return (
     <NoteCardMenu note={note} visibilityScope={visibilityScope}>
       <>
-        <Box
+        <Grid
+          container
+          wrap="nowrap"
+          columns={showActionColumn ? 13 : 12}
+          columnSpacing={M2}
           onMouseEnter={handleEnter}
           onMouseLeave={handleLeave}
           onClick={() => {
@@ -214,12 +236,7 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
             width: "100%",
             boxSizing: "border-box",
             cursor: "pointer",
-            display: "grid",
-            gridTemplateColumns: showActionColumn
-              ? "2rem minmax(0, 8fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"
-              : "minmax(0, 8fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)",
             alignItems: "center",
-            columnGap: M2,
             px: M2,
             py: M1,
             transition: (theme) =>
@@ -233,69 +250,80 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
             },
           }}
         >
-          {showActionColumn && (
-            <Box
-              className="note-row-action"
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                opacity: 0,
-                pointerEvents: "none",
-                transition: (theme) =>
-                  theme.transitions.create("opacity", { duration: 180 }),
-              }}
-            >
-              {action}
-            </Box>
-          )}
-          <Typography
-            variant="subtitle1"
-            noWrap
-            sx={{ fontWeight: 400, minWidth: 0 }}
+          <Grid
+            size={titleGridSize}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: M2,
+              minWidth: 0,
+            }}
           >
-            {note.title || "Untitled note"}
-          </Typography>
-          <Stack
-            direction="row"
-            spacing={M1}
-            sx={{ minWidth: 0, overflow: "hidden" }}
-          >
-            {visibleDirectoryIds.map((id) => {
-              const label = directoryName(id, directoriesById);
-              return (
-                <MetaChip
-                  key={`dir-${id}`}
-                  label={label}
-                  color={colorFromString(label, theme)}
-                  onClick={
-                    onDirectoryClick ? () => onDirectoryClick(id) : undefined
-                  }
-                />
-              );
-            })}
-            {hiddenDirectories > 0 && (
-              <MetaChip label={`+${hiddenDirectories}`} />
+            {showActionColumn && (
+              <Box
+                className="note-row-action"
+                sx={{
+                  width: "2rem",
+                  flexShrink: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-start",
+                  opacity: 0,
+                  pointerEvents: "none",
+                  transition: (theme) =>
+                    theme.transitions.create("opacity", { duration: 180 }),
+                }}
+              >
+                {action}
+              </Box>
             )}
-          </Stack>
-          <Stack
-            direction="row"
-            spacing={M1}
-            sx={{ minWidth: 0, overflow: "hidden" }}
-          >
-            {visibleTagIds.map((id) => {
-              const label = tagName(id, tagsById);
-              return (
-                <MetaChip
-                  key={`tag-${id}`}
-                  label={label}
-                  color={colorFromString(label, theme)}
-                />
-              );
-            })}
-            {hiddenTags > 0 && <MetaChip label={`+${hiddenTags}`} />}
-          </Stack>
-          <Box
+            <Typography
+              variant="subtitle1"
+              noWrap
+              sx={{ flex: 1, fontWeight: 400, minWidth: 0 }}
+            >
+              {note.title || "Untitled note"}
+            </Typography>
+          </Grid>
+          <Grid size={META_GRID_SIZE} sx={{ minWidth: 0, overflow: "hidden" }}>
+            <Stack
+              direction="row"
+              spacing={M1}
+              sx={{ minWidth: 0, overflow: "hidden" }}
+            >
+              {visibleDirectoryIds.map((id) => {
+                const label = directoryName(id, directoriesById);
+                return (
+                  <MetaChip
+                    key={`dir-${id}`}
+                    label={label}
+                    icon={<MenuBookIcon color="inherit" />}
+                    color={colorFromString(label, theme)}
+                    onClick={
+                      onDirectoryClick ? () => onDirectoryClick(id) : undefined
+                    }
+                  />
+                );
+              })}
+              {hiddenDirectories > 0 && (
+                <MetaChip label={`+${hiddenDirectories}`} />
+              )}
+              {visibleTagIds.map((id) => {
+                const label = tagName(id, tagsById);
+                return (
+                  <MetaChip
+                    key={`tag-${id}`}
+                    label={label}
+                    icon={<LocalOfferIcon color="inherit" />}
+                    color={colorFromString(label, theme)}
+                  />
+                );
+              })}
+              {hiddenTags > 0 && <MetaChip label={`+${hiddenTags}`} />}
+            </Stack>
+          </Grid>
+          <Grid
+            size={1}
             sx={{
               display: "flex",
               justifyContent: "flex-end",
@@ -304,8 +332,9 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
             }}
           >
             {changed}
-          </Box>
-          <Box
+          </Grid>
+          <Grid
+            size={1}
             sx={{
               display: "flex",
               justifyContent: "flex-end",
@@ -321,8 +350,8 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
                 {formatDistanceToNow(updatedAt, { addSuffix: true })}
               </Typography>
             )}
-          </Box>
-        </Box>
+          </Grid>
+        </Grid>
         <Popover
           open={anchorEl !== null}
           anchorEl={anchorEl}

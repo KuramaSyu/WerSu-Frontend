@@ -27,7 +27,7 @@ import DraftsIcon from "@mui/icons-material/Drafts";
 import LocalFireDepartmentIcon from "@mui/icons-material/LocalFireDepartment";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { M1 } from "../../statics";
-import { ColoredToggleButton } from "../../components/ColoredToggleButton";
+import { FilterChip } from "../../components/FilterChip";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { DraftNotes } from "./DraftNotes";
 import { RecentNotes } from "./RecentNotes";
@@ -58,7 +58,7 @@ const TAB_OPTIONS: { value: number; label: string; icon: ReactElement }[] = [
   },
 ];
 
-/** Filter categories offered in the "Filter by:" row. */
+/** Filter categories offered in the filter row. */
 type FilterCategory = "directory" | "window" | "type";
 
 /** Default scoring algorithm. */
@@ -111,9 +111,6 @@ const PILL_GROUP_SX = {
   },
 } as const;
 
-/** Compact sizing for the filter pills. */
-const FILTER_BUTTON_SX = { py: 0.25, px: 1.25, minHeight: 0 } as const;
-
 export interface NotesTabsProps {
   /** Notes for the "Recent notes" tab, newest first. */
   notes?: MinimalNote[];
@@ -125,7 +122,7 @@ export interface NotesTabsProps {
 
 /**
  * Tabbed overview of the viewer's notes: recent notes, drafts, and
- * frequently used. Each tab has an icon. A "Filter by:" row next to the
+ * frequently used. Each tab has an icon. A filter row next to the
  * tabs offers category pills (directory, time window, type) on every tab;
  * picking one opens its options just below. Active filters show as
  * removable chips, and clicking a folder chip on any note applies that
@@ -194,6 +191,18 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
   const algorithmLabel =
     ALGORITHM_OPTIONS.find((option) => option.value === algorithm)?.label ?? "";
 
+  const directoryFilterLabel =
+    selectedDirectoryIds.length === 0
+      ? null
+      : `${directoryLabel(selectedDirectoryIds[0], directoriesById)}${
+          selectedDirectoryIds.length > 1
+            ? ` +${selectedDirectoryIds.length - 1}`
+            : ""
+        }`;
+  const windowFilterLabel = dayKey !== ALL_TIME_KEY ? dayLabel : null;
+  const typeFilterLabel =
+    algorithm !== DEFAULT_ALGORITHM ? algorithmLabel : null;
+
   const hasActiveFilters =
     selectedDirectoryIds.length > 0 ||
     dayKey !== ALL_TIME_KEY ||
@@ -230,6 +239,14 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
     setAlgorithm(DEFAULT_ALGORITHM);
   };
 
+  const toggleFilter = (category: FilterCategory) =>
+    setActiveFilter((current) => (current === category ? null : category));
+
+  const closeFilterOptions = () => {
+    setActiveFilter(null);
+    setFilterModalOpen(false);
+  };
+
   // Shared filter panels: rendered inline on desktop and inside the modal
   // on mobile.
   const renderFilterOptions = () => (
@@ -254,9 +271,10 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
             }
             isOptionEqualToValue={(option, value) => option.id === value.id}
             value={selectedDirectories}
-            onChange={(_event, value) =>
-              setSelectedDirectoryIds(value.map((option) => option.id))
-            }
+            onChange={(_event, value) => {
+              setSelectedDirectoryIds(value.map((option) => option.id));
+              closeFilterOptions();
+            }}
             renderInput={(params) => (
               <TextField {...params} label="Books & Chapters" />
             )}
@@ -280,7 +298,10 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               size="small"
               color={dayKey === ALL_TIME_KEY ? "primary" : "default"}
               variant={dayKey === ALL_TIME_KEY ? "filled" : "outlined"}
-              onClick={() => setDayKey(ALL_TIME_KEY)}
+              onClick={() => {
+                setDayKey(ALL_TIME_KEY);
+                closeFilterOptions();
+              }}
             />
             {DAY_OPTIONS.map((option) => {
               const selected = dayKey === option.key;
@@ -292,7 +313,10 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
                   size="small"
                   color={selected ? "primary" : "default"}
                   variant={selected ? "filled" : "outlined"}
-                  onClick={() => setDayKey(option.key)}
+                  onClick={() => {
+                    setDayKey(option.key);
+                    closeFilterOptions();
+                  }}
                 />
               );
             })}
@@ -329,7 +353,10 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
             exclusive
             value={algorithm}
             onChange={(_event, value: MostUsedAlgorithm | null) => {
-              if (value) setAlgorithm(value);
+              if (value) {
+                setAlgorithm(value);
+                closeFilterOptions();
+              }
             }}
             sx={PILL_GROUP_SX}
           >
@@ -436,62 +463,37 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               justifyContent: { xs: "flex-start", md: "flex-end" },
             }}
           >
-            <Typography
-              variant="body2"
-              color="textSecondary"
-              sx={{ whiteSpace: "nowrap" }}
-            >
-              Filter by:
-            </Typography>
             <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
-              <ColoredToggleButton
-                size="small"
-                accentColor={primaryAccent}
-                value="directory"
+              <FilterChip
+                label="Book/Chapter"
+                value={directoryFilterLabel}
                 selected={activeFilter === "directory"}
-                sx={FILTER_BUTTON_SX}
-                onChange={() =>
-                  setActiveFilter((current) =>
-                    current === "directory" ? null : "directory",
-                  )
-                }
-              >
-                Book/Chapter
-              </ColoredToggleButton>
-              <ColoredToggleButton
-                size="small"
                 accentColor={primaryAccent}
-                value="window"
+                onClick={() => toggleFilter("directory")}
+                onClear={() => setSelectedDirectoryIds([])}
+              />
+              <FilterChip
+                label="Time window"
+                value={windowFilterLabel}
                 selected={activeFilter === "window"}
-                sx={FILTER_BUTTON_SX}
-                onChange={() =>
-                  setActiveFilter((current) =>
-                    current === "window" ? null : "window",
-                  )
-                }
-              >
-                Time window
-              </ColoredToggleButton>
-              <ColoredToggleButton
-                size="small"
                 accentColor={primaryAccent}
-                value="type"
+                onClick={() => toggleFilter("window")}
+                onClear={() => setDayKey(ALL_TIME_KEY)}
+              />
+              <FilterChip
+                label="Type"
+                value={typeFilterLabel}
                 selected={activeFilter === "type"}
-                sx={FILTER_BUTTON_SX}
-                onChange={() =>
-                  setActiveFilter((current) =>
-                    current === "type" ? null : "type",
-                  )
-                }
-              >
-                Type
-              </ColoredToggleButton>
+                accentColor={primaryAccent}
+                onClick={() => toggleFilter("type")}
+                onClear={() => setAlgorithm(DEFAULT_ALGORITHM)}
+              />
             </Stack>
           </Stack>
         )}
       </Box>
 
-      {hasActiveFilters && (
+      {isMobile && hasActiveFilters && (
         <Stack
           direction="row"
           spacing={1}
@@ -548,36 +550,30 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
-              <ColoredToggleButton
-                size="small"
-                accentColor={primaryAccent}
-                value="directory"
+              <FilterChip
+                label="Book/Chapter"
+                value={directoryFilterLabel}
                 selected={activeFilter === "directory"}
-                sx={FILTER_BUTTON_SX}
-                onChange={() => setActiveFilter("directory")}
-              >
-                Book/Chapter
-              </ColoredToggleButton>
-              <ColoredToggleButton
-                size="small"
                 accentColor={primaryAccent}
-                value="window"
+                onClick={() => toggleFilter("directory")}
+                onClear={() => setSelectedDirectoryIds([])}
+              />
+              <FilterChip
+                label="Time window"
+                value={windowFilterLabel}
                 selected={activeFilter === "window"}
-                sx={FILTER_BUTTON_SX}
-                onChange={() => setActiveFilter("window")}
-              >
-                Time window
-              </ColoredToggleButton>
-              <ColoredToggleButton
-                size="small"
                 accentColor={primaryAccent}
-                value="type"
+                onClick={() => toggleFilter("window")}
+                onClear={() => setDayKey(ALL_TIME_KEY)}
+              />
+              <FilterChip
+                label="Type"
+                value={typeFilterLabel}
                 selected={activeFilter === "type"}
-                sx={FILTER_BUTTON_SX}
-                onChange={() => setActiveFilter("type")}
-              >
-                Type
-              </ColoredToggleButton>
+                accentColor={primaryAccent}
+                onClick={() => toggleFilter("type")}
+                onClear={() => setAlgorithm(DEFAULT_ALGORITHM)}
+              />
             </Stack>
             {renderFilterOptions()}
           </Stack>
