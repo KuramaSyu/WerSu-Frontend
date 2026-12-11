@@ -38,16 +38,23 @@ export const tagQueryKeys = {
  *
  * The reply is mirrored into `useTagStore` so note rows can resolve
  * tag ids to labels even on pages that never fetched the tag list.
+ * Since the list already contains every tag, each row is also written
+ * into the per-id query cache, so later `useTagQuery` calls resolve
+ * from cache instead of issuing one request per tag.
  */
 export function useTagsQuery(enabled = true) {
   const userKey = useUserKey();
   const isAuthed = useIsAuthenticated();
+  const queryClient = useQueryClient();
 
   return useQuery<TagReply[]>({
     queryKey: tagQueryKeys.list(userKey),
     queryFn: async () => {
       const tags = await tagApi.list();
       useTagStore.getState().upsertTags(tags);
+      for (const tag of tags) {
+        queryClient.setQueryData(tagQueryKeys.byId(userKey, tag.id), tag);
+      }
       return tags;
     },
     enabled: enabled && isAuthed,
