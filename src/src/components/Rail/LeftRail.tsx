@@ -1,12 +1,22 @@
 import type { ReactNode } from "react";
-import { Box, IconButton, Stack, Tooltip } from "@mui/material";
+import {
+  Box,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+  alpha,
+} from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import { useNavigate } from "react-router-dom";
 import { useLayout } from "../../LayoutProvider";
 import { useThemeStore } from "../../zustand/useThemeStore";
 import { useSearchNotesStore } from "../../zustand/useSearchNotesStore";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
-import { M2, MOBILE_DRAWER_WIDTH, RAIL_ELEVATION } from "../../statics";
+import { M1, M2, MOBILE_DRAWER_WIDTH, RAIL_ELEVATION } from "../../statics";
 import { panelIconButtonSx, panelIconSvgSx } from "./panelIconStyles";
+import { SearchBar } from "../search/SearchBar";
+import { Logo } from "../logo";
 import { TranslucentPaper } from "../TranslucentPaper";
 import { PanelEdgeHandle } from "../Panels/PanelEdgeHandle";
 import { MobileDrawerBackdrop } from "../Panels/MobileDrawerBackdrop";
@@ -49,6 +59,7 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
     useLayout();
   const { theme } = useThemeStore();
   const { isMobile } = useBreakpoint();
+  const navigate = useNavigate();
 
   const isCollapsed = !leftPanelOpen;
 
@@ -134,6 +145,106 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
               "&:hover": { opacity: 1 },
             }}
           >
+            {/* Brand + search now live in the left rail instead of the
+              top bar. Search stays mounted even while collapsed: its
+              overlay is portalled out, so the compact icon below can
+              open it with Ctrl+K / a tap and the dialog still has a
+              host. */}
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 1,
+                pl: M1,
+                pr: M2,
+                pt: M2,
+                pb: 1,
+                flexShrink: 0,
+              }}
+            >
+              <Stack
+                direction="row"
+                spacing={0.75}
+                onClick={() => navigate("/")}
+                sx={{
+                  alignItems: "center",
+                  flexShrink: 0,
+                  cursor: "pointer",
+                  userSelect: "none",
+                  borderRadius: 1.5,
+                  px: 0.5,
+                  py: 0.25,
+                  transition: (t) =>
+                    t.transitions.create("background-color", {
+                      duration: t.transitions.duration.shortest,
+                    }),
+                  "&:hover": {
+                    backgroundColor: alpha(
+                      theme.palette.primary.main,
+                      theme.palette.mode === "dark" ? 0.08 : 0.05,
+                    ),
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "grid",
+                    placeItems: "center",
+                    width: 28,
+                    height: 28,
+                    flexShrink: 0,
+                    borderRadius: 1.25,
+                    backgroundColor: alpha(
+                      theme.palette.primary.main,
+                      theme.palette.mode === "dark" ? 0.14 : 0.09,
+                    ),
+                  }}
+                >
+                  <Logo
+                    size={20}
+                    monochrome
+                    title={null}
+                    style={{ color: theme.palette.primary.main }}
+                  />
+                </Box>
+                <Typography
+                  sx={{
+                    fontFamily: '"Fira Sans", sans-serif',
+                    fontWeight: 600,
+                    fontSize: "1rem",
+                    letterSpacing: "0.01em",
+                    color: theme.palette.text.primary,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  WerSu
+                </Typography>
+              </Stack>
+
+              <Box
+                sx={{
+                  flex: "1 1 12rem",
+                  minWidth: 0,
+                  maxWidth: "100%",
+                  display: isCollapsed && !isMobile ? "none" : "block",
+                  // The SearchBar's own width is viewport-based
+                  // (`clamp(...)`). Inside the rail it must fill the
+                  // remaining row width instead, otherwise it clips on
+                  // narrow rails.
+                  "& > .MuiButton-root": {
+                    width: "100%",
+                    maxWidth: "100%",
+                    minWidth: 0,
+                    px: 1.25,
+                    boxSizing: "border-box",
+                  },
+                }}
+              >
+                <SearchBar />
+              </Box>
+            </Box>
+
             {isCollapsed ? (
               // Collapsed rail: just the search shortcut so Ctrl+K
               // stays reachable even when the top panel is hidden. The

@@ -18,8 +18,13 @@ import { Logo } from "../logo";
  * Desktop top bar chrome:
  *
  *   - WerSu wordmark (left)
- *   - Centred SearchBar
- *   - :class:`TopBarRightCluster` (slots + bell + avatar + popovers)
+ *   - Centred SearchBar (only on routes without a left panel; otherwise
+ *     the rail hosts it)
+ *   - :class:`TopBarRightCluster` (slots + avatar + popovers)
+ *
+ * The search entry point moved to the left rail
+ * (:class:`LeftRail` -> :class:`SearchBar`). Routes without a left
+ * panel keep a top-bar copy so search is not lost there.
  *
  * Sits in a `Slide` whose visibility is driven by
  * `LayoutProvider.showTopPanel` (the AppShell flips that on scroll).
@@ -37,7 +42,7 @@ import { Logo } from "../logo";
  * The wordmark click navigates to "/" via `react-router-dom`.
  */
 export const DesktopTopBar: React.FC = () => {
-  const { showTopPanel } = useLayout();
+  const { showTopPanel, leftPanel } = useLayout();
   const { theme } = useThemeStore();
   const navigate = useNavigate();
 
@@ -149,20 +154,21 @@ export const DesktopTopBar: React.FC = () => {
           <ShelfMenu />
         </Stack>
 
-        {/* Centre: the search bar is pinned to the viewport centre
-            instead of relying on the leftover flex space. That keeps it
-            still when the right cluster changes width (for example the
-            Save control expanding its status label). */}
-        <Box
-          sx={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-          }}
-        >
-          <SearchBar />
-        </Box>
+        {/* Fallback for routes without a left panel: the rail is the
+            primary search home, but it collapses to 0px when no panel
+            is mounted. Keep the centred button here in that case. */}
+        {leftPanel === null ? (
+          <Box
+            sx={{
+              position: "absolute",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+            }}
+          >
+            <SearchBar />
+          </Box>
+        ) : null}
 
         {/* Right cluster lives in its own component so its
             store reads (slots, reachability, user) and local

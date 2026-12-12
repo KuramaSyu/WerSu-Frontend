@@ -16,6 +16,7 @@ import { LeftRail } from "./components/Rail/LeftRail";
 import { RightRail } from "./components/Rail/RightRail";
 import { TopBar } from "./components/TopBar/TopBar";
 import { useBreakpoint } from "./hooks/useBreakpoint";
+import { useIsNotePage } from "./hooks/useIsNotePage";
 import {
   useTopPanelHoverShow,
   useTopPanelScrollVisibility,
@@ -32,17 +33,6 @@ import { useHasBackgroundImage } from "./hooks/useHasBackgroundImage";
 import { buildDotGridBackground } from "./utils/dotGridBackground";
 import { RouteFallback } from "./pages/RouteFallback";
 import { useAppearanceSettings } from "./zustand/useAppearanceSettings";
-
-// Path patterns that gate the auto-hide topbar behaviour. The topbar
-// only collapses on scroll, and only re-reveals via cursor, while
-// the user is on a note page (private or public).
-const NOTES_PATH_PATTERN = /^\/(?:public\/)?n\/[^/]+$/;
-
-/** True when the current route is a note page (private or public). */
-function useIsNotesPage(): boolean {
-  const { pathname } = useLocation();
-  return NOTES_PATH_PATTERN.test(pathname);
-}
 
 export const AppShell: React.FC = () => {
   const {
@@ -129,8 +119,13 @@ export const AppShell: React.FC = () => {
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
     null,
   );
-  const isNotesPage = useIsNotesPage();
+  const isNotesPage = useIsNotePage();
   const { pathname } = useLocation();
+  // The desktop top bar is temporarily replaced by the floating chip on
+  // every route, so its height is never reserved. The scroll/hover state
+  // (`showTopPanel`) is still driven below; flip this back to re-enable
+  // the old bar without touching that logic. Mobile uses its bottom bar.
+  const showTopBar = false;
   // The login page paints its own full-bleed background, so the
   // shell's main-content padding has to go for that route only.
   const isLoginPage = pathname === "/login";
@@ -142,19 +137,13 @@ export const AppShell: React.FC = () => {
     return () => useScrollElementStore.getState().setElement(null);
   }, [scrollElement]);
 
-  // Hide-on-scroll for the top panel, sourced from the main contents
-  // box. On desktop this is limited to note pages; on mobile the same
-  // state drives the bottom bar, which should hide on scroll down on
-  // every route (mirroring the topbar behaviour).
-  useTopPanelScrollVisibility(
-    scrollElement,
-    setShowTopPanel,
-    isNotesPage || isMobile,
-  );
+  // Hide-on-scroll for the floating desktop chip / mobile bottom bar,
+  // sourced from the main contents box. Enabled on every route because
+  // the chip now replaces the top bar everywhere.
+  useTopPanelScrollVisibility(scrollElement, setShowTopPanel, true);
 
-  // Re-reveal a hidden top panel when the cursor enters the top strip.
-  // Only active on note pages, matching the scroll-hide gate above.
-  useTopPanelHoverShow(setShowTopPanel, isNotesPage);
+  // Re-reveal the hidden chip when the cursor enters the top strip.
+  useTopPanelHoverShow(setShowTopPanel, true);
 
   // A fresh route should never start with the chrome scrolled away.
   useEffect(() => {
@@ -269,7 +258,9 @@ export const AppShell: React.FC = () => {
             // viewport (50vh) rather than on the grid's own box, which is
             // pushed down by the top bar.
             "--panel-top-offset":
-              isMobile || !showTopPanel ? "0px" : TOP_BAR_HEIGHT,
+              isMobile || !showTopPanel || !showTopBar
+                ? "0px"
+                : TOP_BAR_HEIGHT,
           transition: theme.transitions.create(
             ["grid-template-columns", "margin-top"],
             {
@@ -277,7 +268,12 @@ export const AppShell: React.FC = () => {
               easing: theme.transitions.easing.easeInOut,
             },
           ),
-            marginTop: isMobile ? 0 : showTopPanel ? TOP_BAR_HEIGHT : 0,
+            marginTop:
+              isMobile || !showTopBar
+                ? 0
+                : showTopPanel
+                  ? TOP_BAR_HEIGHT
+                  : 0,
             // flex: 1 to fill whatever the remaining vertical space is
             // e.g. with or without topbar
             flex: 1,

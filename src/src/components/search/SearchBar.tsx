@@ -5,7 +5,6 @@ import { useThemeStore } from "../../zustand/useThemeStore";
 import { useSearchNotesStore } from "../../zustand/useSearchNotesStore";
 import SearchResultsOverlay from "./Main";
 import { isCtrlPlus } from "../../utils/CtrlPlus";
-import { KeyboardShortcut } from "../../utils/renderShortcut";
 
 // Side-rail button that opens the search dialog with Ctrl+K.
 // The button fills its container (`width: 100%`) so it adapts to
@@ -58,7 +57,6 @@ export const SearchBar: React.FC = () => {
           fontWeight: 600,
           border: "1px solid",
           borderColor: "divider",
-          borderRadius: 2,
           backgroundColor: alpha(
             theme.palette.primary.main,
             theme.palette.mode === "dark" ? 0.07 : 0.045,
@@ -94,10 +92,6 @@ export const SearchBar: React.FC = () => {
             Search
           </Typography>
         </Stack>
-        <KeyboardShortcut
-          shortcut="ctrl+k"
-          accentColor={theme.palette.primary.main}
-        />
       </Button>
 
       <SearchResultsOverlay

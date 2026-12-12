@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Box, Button, Menu } from "@mui/material";
+import { Box, Button, IconButton, Menu, Tooltip } from "@mui/material";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import ShelvesIcon from "@mui/icons-material/Shelves";
 import { M1, M2 } from "../../statics";
@@ -8,11 +8,16 @@ import { ShelfCreateDialog } from "./ShelfCreateDialog";
 import { ShelfMenuList } from "./ShelfMenuList";
 import { useShelfSelection } from "./useShelfSelection";
 
+export interface ShelfMenuProps {
+  /** Render only the shelves icon (tooltip carries the active name). */
+  iconOnly?: boolean;
+}
+
 // Shelf selector next to the WerSu wordmark.
 // Reads shelves through `useShelfSelection`, stores the pick in
 // `useSelectedShelfStore`. The option rows themselves are shared with
 // the mobile user menu's Shelf section.
-const ShelfMenuImpl: React.FC = () => {
+const ShelfMenuImpl: React.FC<ShelfMenuProps> = ({ iconOnly = false }) => {
   const { theme } = useThemeStore();
   const { activeShelf } = useShelfSelection();
 
@@ -20,7 +25,7 @@ const ShelfMenuImpl: React.FC = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const open = Boolean(anchor);
 
-  const handleOpen = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchor(event.currentTarget);
   };
   const handleClose = () => {
@@ -35,47 +40,70 @@ const ShelfMenuImpl: React.FC = () => {
     ? activeShelf.display_name || activeShelf.slug || "Shelf"
     : "All shelves";
 
-  return (
-    <>
-      <Button
+  const trigger = iconOnly ? (
+    <Tooltip title={`Shelf: ${buttonLabel}`}>
+      <IconButton
         onClick={handleOpen}
         size="small"
-        variant="text"
-        color="inherit"
-        startIcon={<ShelvesIcon fontSize="small" />}
-        endIcon={<KeyboardArrowDownIcon fontSize="small" />}
         aria-label="Select shelf"
         aria-haspopup="menu"
         sx={{
-          textTransform: "none",
-          fontWeight: 500,
-          fontSize: theme.typography.body1.fontSize,
-          color: theme.palette.text.primary,
-          px: M2,
-          minWidth: 0,
+          p: 0.75,
           borderRadius: 1.5,
-          backgroundColor: "transparent",
+          color: theme.palette.text.primary,
           "&:hover": {
             backgroundColor: theme.palette.action.hover,
           },
-          // Cap so a long name does not push the centred search bar off-axis.
-          maxWidth: "16rem",
-          "& .MuiButton-endIcon": {
-            ml: M1,
-          },
         }}
       >
-        <Box
-          component="span"
-          sx={{
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {buttonLabel}
-        </Box>
-      </Button>
+        <ShelvesIcon fontSize="small" />
+      </IconButton>
+    </Tooltip>
+  ) : (
+    <Button
+      onClick={handleOpen}
+      size="small"
+      variant="text"
+      color="inherit"
+      startIcon={<ShelvesIcon fontSize="small" />}
+      endIcon={<KeyboardArrowDownIcon fontSize="small" />}
+      aria-label="Select shelf"
+      aria-haspopup="menu"
+      sx={{
+        textTransform: "none",
+        fontWeight: 500,
+        fontSize: theme.typography.body1.fontSize,
+        color: theme.palette.text.primary,
+        px: M2,
+        minWidth: 0,
+        borderRadius: 1.5,
+        backgroundColor: "transparent",
+        "&:hover": {
+          backgroundColor: theme.palette.action.hover,
+        },
+        // Cap so a long name does not push the centred search bar off-axis.
+        maxWidth: "16rem",
+        "& .MuiButton-endIcon": {
+          ml: M1,
+        },
+      }}
+    >
+      <Box
+        component="span"
+        sx={{
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {buttonLabel}
+      </Box>
+    </Button>
+  );
+
+  return (
+    <>
+      {trigger}
 
       <Menu
         anchorEl={anchor}
@@ -116,3 +144,4 @@ const ShelfMenuImpl: React.FC = () => {
 };
 
 export const ShelfMenu = React.memo(ShelfMenuImpl);
+export default ShelfMenu;
