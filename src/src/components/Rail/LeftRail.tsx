@@ -4,7 +4,6 @@ import {
   IconButton,
   Stack,
   Tooltip,
-  Typography,
   alpha,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
@@ -191,8 +190,8 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
                   sx={{
                     display: "grid",
                     placeItems: "center",
-                    width: 28,
-                    height: 28,
+                    width: 36,
+                    height: 36,
                     flexShrink: 0,
                     borderRadius: 1.25,
                     backgroundColor: alpha(
@@ -202,24 +201,12 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
                   }}
                 >
                   <Logo
-                    size={20}
+                    size={28}
                     monochrome
                     title={null}
                     style={{ color: theme.palette.primary.main }}
                   />
                 </Box>
-                <Typography
-                  sx={{
-                    fontFamily: '"Fira Sans", sans-serif',
-                    fontWeight: 600,
-                    fontSize: "1rem",
-                    letterSpacing: "0.01em",
-                    color: theme.palette.text.primary,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  WerSu
-                </Typography>
               </Stack>
 
               <Box
