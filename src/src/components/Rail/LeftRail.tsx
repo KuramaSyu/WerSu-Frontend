@@ -15,7 +15,7 @@ import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { M1, M2, MOBILE_DRAWER_WIDTH, RAIL_ELEVATION } from "../../statics";
 import { panelIconButtonSx, panelIconSvgSx } from "./panelIconStyles";
 import { SearchBar } from "../search/SearchBar";
-import { Logo } from "../logo";
+import { Hourglass } from "../Hourglass";
 import { TranslucentPaper } from "../TranslucentPaper";
 import { PanelEdgeHandle } from "../Panels/PanelEdgeHandle";
 import { MobileDrawerBackdrop } from "../Panels/MobileDrawerBackdrop";
@@ -190,8 +190,8 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
                   sx={{
                     display: "grid",
                     placeItems: "center",
-                    width: 36,
-                    height: 36,
+                    width: 40,
+                    height: 40,
                     flexShrink: 0,
                     borderRadius: 1.25,
                     backgroundColor: alpha(
@@ -200,11 +200,11 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
                     ),
                   }}
                 >
-                  <Logo
-                    size={28}
-                    monochrome
+                  <Hourglass
+                    size={34}
+                    outline={theme.palette.primary.main}
+                    sand={theme.palette.text.primary}
                     title={null}
-                    style={{ color: theme.palette.primary.main }}
                   />
                 </Box>
               </Stack>

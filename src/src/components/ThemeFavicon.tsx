@@ -1,28 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Logo } from "./logo";
+import { Hourglass } from "./Hourglass";
 import { useThemeStore } from "../zustand/useThemeStore";
 
 const FAVICON_VIEWBOX = 512;
-const FAVICON_LOGO_SIZE = 384;
-const FAVICON_PADDING = (FAVICON_VIEWBOX - FAVICON_LOGO_SIZE) / 2;
-const TILE_RADIUS = 112;
 const FAVICON_PNG_SIZE = 180;
-
-/**
- * Resolve the logo's CSS custom properties to a concrete fill colour.
- *
- * Inline SVG in the page resolves `var(--logo-*)` against the theme, but
- * an SVG loaded as an image (for the PNG raster / bookmark icon) does not
- * reliably inherit those custom properties. Baking the colour into every
- * fill keeps the raster identical to the tab icon.
- */
-function inlineLogoColor(markup: string, color: string): string {
-  return markup
-    .replace(/var\(--logo-paper,\s*var\(--logo-secondary,[^)]*\)\)/g, color)
-    .replace(/var\(--logo-dark,\s*var\(--logo-secondary,[^)]*\)\)/g, color)
-    .replace(/var\(--logo-secondary,\s*[^)]*\)/g, color)
-    .replace(/var\(--logo-primary,\s*[^)]*\)/g, color);
-}
 
 /** XMLSerializer adds a second xmlns to an SVG that already declares one. */
 function dedupeXmlns(markup: string): string {
@@ -53,10 +34,10 @@ function updateTouchIcon(href: string): void {
 /**
  * Keeps the browser-tab / bookmark icon in sync with the active theme.
  *
- * The favicon is a serialised copy of the same themed logo used in the
- * top bar: a primary-tinted rounded tile with the monochrome WerSu mark.
- * It has to be a data URI because an external favicon cannot inherit the
- * app's runtime theme.
+ * The favicon is a serialised copy of the hourglass brand mark: the frame
+ * is painted with the theme's primary colour and the sand inside it with
+ * the theme's primary text colour. It has to be a data URI because an
+ * external favicon cannot inherit the app's runtime theme.
  *
  * The SVG is set immediately for the tab; a PNG raster of the same SVG
  * follows because browser bookmark stores are more reliable with bitmap
@@ -72,10 +53,7 @@ export const ThemeFavicon: React.FC = () => {
 
     let cancelled = false;
     const serialized = dedupeXmlns(
-      inlineLogoColor(
-        new XMLSerializer().serializeToString(svg),
-        theme.palette.primary.main,
-      ),
+      new XMLSerializer().serializeToString(svg),
     );
     const svgHref = `data:image/svg+xml,${encodeURIComponent(serialized)}`;
 
@@ -124,27 +102,11 @@ export const ThemeFavicon: React.FC = () => {
         height="64"
         viewBox={`0 0 ${FAVICON_VIEWBOX} ${FAVICON_VIEWBOX}`}
       >
-        <rect
-          width={FAVICON_VIEWBOX}
-          height={FAVICON_VIEWBOX}
-          rx={TILE_RADIUS}
-          fill={theme.palette.background.default}
-        />
-        <rect
-          width={FAVICON_VIEWBOX}
-          height={FAVICON_VIEWBOX}
-          rx={TILE_RADIUS}
-          fill={theme.palette.primary.main}
-          fillOpacity={theme.palette.mode === "dark" ? 0.14 : 0.09}
-        />
-        <Logo
-          x={FAVICON_PADDING}
-          y={FAVICON_PADDING}
-          size={FAVICON_LOGO_SIZE}
-          monochrome
+        <Hourglass
+          size={FAVICON_VIEWBOX}
+          outline={theme.palette.primary.main}
+          sand={theme.palette.text.primary}
           title={null}
-          theme={theme}
-          style={{ color: theme.palette.primary.main }}
         />
       </svg>
     </div>
