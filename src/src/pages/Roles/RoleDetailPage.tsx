@@ -71,7 +71,7 @@ export const RoleDetailPage: React.FC = () => {
   const [memberIdDraft, setMemberIdDraft] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  usePanelSize({ left: "clamp(15rem, 20vw, 22rem)" });
+  usePanelSize({ left: "clamp(18rem, 22vw, 24rem)" });
   useRightPanel(null);
 
   const role = roleQuery.data;

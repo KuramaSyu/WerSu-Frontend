@@ -121,10 +121,12 @@ export const AppShell: React.FC = () => {
   );
   const isNotesPage = useIsNotePage();
   const { pathname } = useLocation();
-  // The desktop top bar is temporarily replaced by the floating chip on
-  // every route, so its height is never reserved. The scroll/hover state
-  // (`showTopPanel`) is still driven below; flip this back to re-enable
-  // the old bar without touching that logic. Mobile uses its bottom bar.
+  // The desktop top bar (and the floating chip that replaced it) is
+  // gone: desktop chrome now lives in the left rail's bottom dock
+  // (`RailBottomDock`), so no top height is ever reserved. The
+  // scroll/hover state (`showTopPanel`) is still driven below for the
+  // mobile bottom bar. Flip this back to re-enable the old desktop bar
+  // without touching that logic.
   const showTopBar = false;
   // The login page paints its own full-bleed background, so the
   // shell's main-content padding has to go for that route only.
@@ -137,12 +139,14 @@ export const AppShell: React.FC = () => {
     return () => useScrollElementStore.getState().setElement(null);
   }, [scrollElement]);
 
-  // Hide-on-scroll for the floating desktop chip / mobile bottom bar,
-  // sourced from the main contents box. Enabled on every route because
-  // the chip now replaces the top bar everywhere.
+  // Hide-on-scroll for the mobile bottom bar, sourced from the main
+  // contents box. Enabled on every route because the mobile bar is the
+  // only chrome that still hides on scroll.
   useTopPanelScrollVisibility(scrollElement, setShowTopPanel, true);
 
-  // Re-reveal the hidden chip when the cursor enters the top strip.
+  // Re-reveal the hidden mobile bottom bar when the cursor enters the
+  // top strip. Desktop has no hiding chrome anymore, so this is a no-op
+  // there.
   useTopPanelHoverShow(setShowTopPanel, true);
 
   // A fresh route should never start with the chrome scrolled away.

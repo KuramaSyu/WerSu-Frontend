@@ -19,6 +19,7 @@ import { Hourglass } from "../Hourglass";
 import { TranslucentPaper } from "../TranslucentPaper";
 import { PanelEdgeHandle } from "../Panels/PanelEdgeHandle";
 import { MobileDrawerBackdrop } from "../Panels/MobileDrawerBackdrop";
+import { RailBottomDock } from "./RailBottomDock";
 
 /**
  * Opacity of everything painted inside the rail while the pointer is
@@ -281,6 +282,14 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
             >
               {children}
             </Box>
+
+            {/* Fixed footer: page / editor actions (save, share, ...)
+              and the user profile used to float in the desktop top
+              chip. They live below the scrolling content so they stay
+              pinned to the bottom of the rail / viewport. Mobile keeps
+              its own bottom bar (avatar + actions), so the dock is
+              desktop-only to avoid a second profile in the drawer. */}
+            {!isMobile && <RailBottomDock />}
           </Box>
         </TranslucentPaper>
 

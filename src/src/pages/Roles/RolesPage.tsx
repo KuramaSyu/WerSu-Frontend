@@ -45,7 +45,7 @@ export const RolesPage: React.FC = () => {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
-  usePanelSize({ left: "clamp(15rem, 20vw, 22rem)" });
+  usePanelSize({ left: "clamp(18rem, 22vw, 24rem)" });
   useRightPanel(null);
 
   const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);

@@ -242,7 +242,7 @@ export const NoteActionsToolbarInner: React.FC = () => {
     <>
       <Stack
         direction="row"
-        spacing={2}
+        spacing={1}
         sx={{
           alignItems: "center",
           transition: theme.transitions.create("all"),

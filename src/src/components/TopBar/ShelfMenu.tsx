@@ -11,13 +11,23 @@ import { useShelfSelection } from "./useShelfSelection";
 export interface ShelfMenuProps {
   /** Render only the shelves icon (tooltip carries the active name). */
   iconOnly?: boolean;
+  /**
+   * Open the menu above the trigger instead of below it. The rail's
+   * fixed bottom dock sits at the bottom edge of the viewport, so a
+   * downward menu has nowhere to go and overlaps its own icon. Uses the
+   * same upward anchoring as the profile menu.
+   */
+  openUpwards?: boolean;
 }
 
 // Shelf selector next to the WerSu wordmark.
 // Reads shelves through `useShelfSelection`, stores the pick in
 // `useSelectedShelfStore`. The option rows themselves are shared with
 // the mobile user menu's Shelf section.
-const ShelfMenuImpl: React.FC<ShelfMenuProps> = ({ iconOnly = false }) => {
+const ShelfMenuImpl: React.FC<ShelfMenuProps> = ({
+  iconOnly = false,
+  openUpwards = false,
+}) => {
   const { theme } = useThemeStore();
   const { activeShelf } = useShelfSelection();
 
@@ -109,12 +119,18 @@ const ShelfMenuImpl: React.FC<ShelfMenuProps> = ({ iconOnly = false }) => {
         anchorEl={anchor}
         open={open}
         onClose={handleClose}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        anchorOrigin={{
+          vertical: openUpwards ? "top" : "bottom",
+          horizontal: "left",
+        }}
+        transformOrigin={{
+          vertical: openUpwards ? "bottom" : "top",
+          horizontal: "left",
+        }}
         slotProps={{
           paper: {
             sx: {
-              mt: 1,
+              ...(openUpwards ? { mb: 1 } : { mt: 1 }),
               width: 320,
               maxWidth: "calc(100vw - 2rem)",
               borderRadius: 2,

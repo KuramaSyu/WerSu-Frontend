@@ -30,7 +30,7 @@ export const TagView: React.FC = () => {
   const label = tagLabel(tag, tagId || "Tag");
 
   useRightPanel(null);
-  usePanelSize({ left: "clamp(20rem, 25vw, 30rem)" });
+  usePanelSize({ left: "clamp(22rem, 26vw, 32rem)" });
   useLeftPanel(
     <TagLeftPanel
       tag={tag}

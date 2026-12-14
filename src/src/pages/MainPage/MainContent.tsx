@@ -149,7 +149,7 @@ export const MainContent: React.FC = () => {
   const { byId: directoriesById, isLoading: directoriesLoading } =
     useAllDirectoriesQuery();
 
-  usePanelSize({ left: "clamp(20rem, 25vw, 30rem)" });
+  usePanelSize({ left: "clamp(22rem, 26vw, 32rem)" });
   useLeftPanel(
     <LeftPanel open={leftPaneOpen} setOpen={setLeftPaneOpen}>
       <Stack direction="row" sx={{ justifyContent: "flex-end" }}>

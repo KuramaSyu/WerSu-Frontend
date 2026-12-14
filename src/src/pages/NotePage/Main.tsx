@@ -109,7 +109,7 @@ export const NotePage: React.FC = () => {
   const { rightPanelOpen } = useLayout();
   const { isMobile } = useBreakpoint();
   usePanelSize({
-    left: `clamp(15rem, 25vw, 30rem)`,
+    left: `clamp(18rem, 26vw, 32rem)`,
     right: "21rem",
     openLeft: "lg",
     openRight: "xl",

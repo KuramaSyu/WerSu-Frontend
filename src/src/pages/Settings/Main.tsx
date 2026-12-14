@@ -82,7 +82,7 @@ const SettingsPage: React.FC = () => {
   // task brief: the left side panel lives in `useLeftPanel()`, not
   // inside this component's JSX).
   useLeftPanel(<SettingsLeftPanel />);
-  usePanelSize({ left: "clamp(15rem, 20vw, 22rem)" });
+  usePanelSize({ left: "clamp(18rem, 22vw, 24rem)" });
 
   // Settings has no right rail; clear any panel left over from another
   // page (e.g. the note editor).

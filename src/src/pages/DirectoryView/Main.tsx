@@ -95,7 +95,7 @@ export const DirectoryView: React.FC = () => {
   });
 
   // Match the home screen's left-panel sizing
-  usePanelSize({ left: "clamp(20rem, 25vw, 30rem)" });
+  usePanelSize({ left: "clamp(22rem, 26vw, 32rem)" });
 
   // Directory view has no right rail; clear any panel a previously
   // visited page (e.g. the note editor) left mounted.

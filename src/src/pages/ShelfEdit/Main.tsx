@@ -34,7 +34,7 @@ export const ShelfEditPage: React.FC = () => {
 
   const shelfQuery = useShelf({ id: shelfId, include_books: false });
 
-  usePanelSize({ left: "clamp(18rem, 22vw, 26rem)" });
+  usePanelSize({ left: "clamp(20rem, 24vw, 28rem)" });
   useRightPanel(null);
 
   // Publish the width toggle into the desktop top bar for this route.

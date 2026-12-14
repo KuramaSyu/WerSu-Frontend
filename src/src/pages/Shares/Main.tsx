@@ -90,7 +90,7 @@ export const SharesPage: React.FC = () => {
     [shelfId, directoryId, handleSelectShelf, handleSelectDirectory],
   );
   useRightPanel(null);
-  usePanelSize({ left: "clamp(20rem, 25vw, 30rem)" });
+  usePanelSize({ left: "clamp(22rem, 26vw, 32rem)" });
 
   const sharesQuery = useShares({});
   const notesQuery = useNotesByScope({ shelfId, directoryId });

@@ -44,7 +44,7 @@ type LayoutContextType = {
 // has been configured. Used as the initial LayoutProvider state —
 // `usePanelSize` does not reset to this on unmount on purpose, see
 // that hook for the reason.
-export const DEFAULT_PANEL_SIZE = "280px";
+export const DEFAULT_PANEL_SIZE = "320px";
 
 const LayoutContext = createContext<LayoutContextType | null>(null);
 
