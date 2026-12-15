@@ -1,11 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  Box,
-  IconButton,
-  Stack,
-  Tooltip,
-  alpha,
-} from "@mui/material";
+import { Box, IconButton, Stack, Tooltip, alpha } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
 import { useLayout } from "../../LayoutProvider";
@@ -140,9 +134,10 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
               minWidth: 0,
               // The hover-mute reads poorly on touch; keep the drawer at
               // full opacity on mobile.
-              opacity: isMobile ? 1 : RAIL_INACTIVE_OPACITY,
-              transition: theme.transitions.create("opacity"),
-              "&:hover": { opacity: 1 },
+              // DISABLED on-hover for now
+              // opacity: isMobile ? 1 : RAIL_INACTIVE_OPACITY,
+              // transition: theme.transitions.create("opacity"),
+              // "&:hover": { opacity: 1 },
             }}
           >
             {/* Brand + search now live in the left rail instead of the
