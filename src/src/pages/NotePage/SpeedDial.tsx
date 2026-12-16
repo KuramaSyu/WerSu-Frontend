@@ -28,11 +28,12 @@ import { logRerender } from "./editorRenderLog";
 import ArticleIcon from "@mui/icons-material/Article";
 import { StateFab, type StateFabState } from "../../components/StateFab";
 import { SaveBeforeReadDialog } from "./SaveBeforeReadDialog";
+import { useEditorPreferences } from "../../hooks/useEditorPreferences";
+import { useSourceModeToggle } from "./useSourceModeToggle";
 
 export interface InsertSpeedDialProps {
   editor: Editor | null;
   sourceMarkdown: string;
-  setSourceMarkdown: (markdown: string) => void;
 }
 
 // States for the read/write toggle. The FAB shows the *current* mode so
@@ -51,17 +52,19 @@ const SOURCE_STATES: StateFabState[] = [
 const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
   editor,
   sourceMarkdown,
-  setSourceMarkdown,
 }) => {
   logRerender("InsertSpeedDial", {
     hasEditor: !!editor,
     sourceLen: sourceMarkdown.length,
   });
   const { theme } = useThemeStore();
-  const { viewMode, setViewMode, editMode, setWrite } = useEditorSettings();
+  const { editMode, setWrite } = useEditorSettings();
+  const { isRich, toggle: handleSourceToggle, label: sourceToggleLabel } =
+    useSourceModeToggle();
+  const { data: editorPreferences } = useEditorPreferences();
+  const showSourceModeFab = editorPreferences.sourceModeFab;
   const readOnly = useViewConfig((s) => s.config.readOnly);
   const { isMobile } = useBreakpoint();
-  const setContent = useActiveNoteStore((s) => s.setContent);
   const noteId = useActiveNoteStore((s) => s.noteId);
   const save = useActiveNoteStore((s) => s.save);
   const isSaving = useActiveNoteStore((s) => s.isSaving);
@@ -69,23 +72,6 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
   // write mode prompts for a save instead of silently dropping the
   // only obvious way back to the persisted note.
   const [savePromptOpen, setSavePromptOpen] = useState(false);
-
-  const isRich = viewMode === "rich";
-
-  const handleSourceToggle = useCallback(() => {
-    if (isRich) {
-      // `getContent` serialises the rich editor and re-attaches the
-      // header image, so source mode always shows the full document.
-      const markdown = useActiveNoteStore.getState().getContent();
-      setSourceMarkdown(markdown);
-      setViewMode("source");
-      return;
-    }
-    // `force`: apply source edits even though `setSourceMarkdown`
-    // already claimed this markdown (which the dedupe guard would skip).
-    setContent(sourceMarkdown, true);
-    setViewMode("rich");
-  }, [isRich, sourceMarkdown, setSourceMarkdown, setViewMode, setContent]);
 
   // Tooltip/aria for the tap action; the FAB itself shows the current state.
   const readWriteLabel = editMode
@@ -178,15 +164,15 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
           icon: editMode ? <EditIcon /> : <VisibilityIcon />,
           onClick: () => handlersRef.current.readWrite(),
         };
-    const actions: MobileAction[] = [
-      readWriteAction,
-      {
+    const actions: MobileAction[] = [readWriteAction];
+    if (showSourceModeFab) {
+      actions.push({
         id: `${ownerId}-source`,
-        label: isRich ? "Swap to Source view" : "Swap to Rich editor",
+        label: sourceToggleLabel,
         icon: isRich ? <CodeIcon /> : <ArticleIcon />,
         onClick: () => handlersRef.current.source(),
-      },
-    ];
+      });
+    }
     setActions(ownerId, actions);
     return () => clearActions(ownerId);
   }, [
@@ -197,6 +183,8 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
     readWriteLabel,
     editMode,
     isRich,
+    sourceToggleLabel,
+    showSourceModeFab,
     setActions,
     clearActions,
   ]);
@@ -266,23 +254,32 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
           />
         )}
       </Tooltip>
-      <Tooltip title={isRich ? "Swap to Source view" : "Swap to Rich editor"}>
-        <StateFab
-          states={SOURCE_STATES}
-          activeKey={isRich ? "rich" : "source"}
-          aria-label={isRich ? "Swap to Source view" : "Swap to Rich editor"}
-          expandOnHover
-          onClick={handleSourceToggle}
-          color="inherit"
-          sx={{
-            backgroundColor: theme.palette.background.paper,
-            color: paperFg,
-            border: `1px solid ${theme.palette.divider}`,
-            boxShadow: "none",
-            "&:hover": { backgroundColor: theme.palette.action.hover },
-          }}
-        />
-      </Tooltip>
+      {showSourceModeFab && (
+        <Tooltip title={sourceToggleLabel}>
+          <StateFab
+            states={SOURCE_STATES}
+            activeKey={isRich ? "rich" : "source"}
+            aria-label={sourceToggleLabel}
+            expandOnHover
+            onClick={handleSourceToggle}
+            color="inherit"
+            sx={{
+              backgroundColor: theme.palette.background.paper,
+              color: paperFg,
+              border: `1px solid ${theme.palette.divider}`,
+              boxShadow: "none",
+              // Keep the hover fill opaque; `action.hover` is an alpha
+              // tint and would let the editor show through the FAB.
+              "&:hover": {
+                backgroundColor:
+                  theme.palette.mode === "dark"
+                    ? theme.palette.grey[800]
+                    : theme.palette.grey[200],
+              },
+            }}
+          />
+        </Tooltip>
+      )}
     </Stack>
   );
 };

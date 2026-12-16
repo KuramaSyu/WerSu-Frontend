@@ -31,6 +31,7 @@ import {
   type DotGridAlgorithm,
 } from "../../zustand/useAppearanceSettings";
 import { FeatureFlagName, useFeatureStore } from "../../zustand/FeatureStore";
+import { useEditorPreferences } from "../../hooks/useEditorPreferences";
 import {
   buildDotGridBackground,
   isFormAlgorithm,
@@ -279,6 +280,7 @@ export const AppearanceSection: React.FC = () => {
     (state) => state.flags[FeatureFlagName.DeveloperMode],
   );
   const setFlag = useFeatureStore((state) => state.setFlag);
+  const { data: editorPreferences, setSourceModeFab } = useEditorPreferences();
 
   return (
     <Stack spacing={2}>
@@ -484,6 +486,20 @@ export const AppearanceSection: React.FC = () => {
       </SettingsGroup>
 
       <SettingsGroup title="Note editor effects">
+        <SettingsRow
+          title="Source/rich toggle as FAB"
+          description="Show the rich/source switch as its own floating action button. When off (default), it moves into the note editor's three-dot menu. Synced across your devices."
+          control={
+            <Switch
+              checked={editorPreferences.sourceModeFab}
+              onChange={(_, checked) => setSourceModeFab(checked)}
+              slotProps={{
+                input: { "aria-label": "Source/rich toggle as FAB toggle" },
+              }}
+            />
+          }
+        />
+
         <SettingsRow
           title="Background blur"
           description="Blur the theme background image behind the note editor. Only active when the current theme has a background image. Turn it off for better performance on slower devices."

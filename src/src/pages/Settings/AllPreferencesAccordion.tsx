@@ -10,6 +10,7 @@ import {
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 import { CUSTOM_THEMES_PREFERENCE_KEY } from "../../models/customThemes";
+import { EDITOR_PREFERENCES_KEY } from "../../models/editorPreferences";
 import { useRolesByUser } from "../../api/queries/roleQueries";
 import { useSelectedShelfStore } from "../../zustand/useSelectedShelfStore";
 import { useUserStore } from "../../zustand/userStore";
@@ -24,6 +25,7 @@ import { PreferenceRowEditor } from "./PreferenceRowEditor";
 const PREFERENCE_KEYS: readonly { key?: string; label: string }[] = [
   { key: undefined, label: "default" },
   { key: CUSTOM_THEMES_PREFERENCE_KEY, label: CUSTOM_THEMES_PREFERENCE_KEY },
+  { key: EDITOR_PREFERENCES_KEY, label: EDITOR_PREFERENCES_KEY },
 ];
 
 /**

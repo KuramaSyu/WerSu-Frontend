@@ -9,7 +9,14 @@
 // in the *.hook.tsx / Bridge.tsx / Controller.tsx siblings.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { alpha, getOverlayAlpha } from "@mui/material/styles";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
@@ -34,6 +41,7 @@ import { LiveUsersBridge } from "./LiveUsersBridge";
 import { CollabStatusBridge } from "./CollabStatusBridge";
 import { MenuVisibilityBridge } from "../../components/Editor/MenuVisibilityBridge";
 import { InsertSpeedDial } from "./SpeedDial";
+import { NoteActionsSpeedDial } from "./Panel/NoteActionsSpeedDial";
 import { AttachmentPreviewModal } from "../../components/Editor/controllers/AttachmentPreviewModal";
 import { imageLinkToBlock } from "./editorFormatUtils";
 import { useNoteEditor } from "./NoteEditorCore.hook";
@@ -192,6 +200,14 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
   const contextMenuOpenerRef = useRef<EditorContextMenuOpener | null>(null);
 
   const sourceEditorRef = useRef<NoteSourceEditorHandle | null>(null);
+  const paperRef = useRef<HTMLDivElement | null>(null);
+  const titleRowRef = useRef<HTMLDivElement | null>(null);
+  // Vertical offset of the speed dial so its 48px FAB is centred on the
+  // page title line (works for plain titles as well as banner titles).
+  const [speedDialTop, setSpeedDialTop] = useState<number | undefined>(
+    undefined,
+  );
+
 
   // User-facing setters that also flag the note as a draft. The seed
   // effects below deliberately keep calling the raw store setters, so
@@ -270,9 +286,36 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
     () => extractImageUrl(headerImageMarkdown),
     [headerImageMarkdown],
   );
+
+  useLayoutEffect(() => {
+    const paper = paperRef.current;
+    const titleRow = titleRowRef.current;
+    if (!paper || !titleRow) {
+      return;
+    }
+    const measure = () => {
+      const paperRect = paper.getBoundingClientRect();
+      const titleRect = titleRow.getBoundingClientRect();
+      const next =
+        titleRect.top - paperRect.top + titleRect.height / 2 - 48 / 2;
+      setSpeedDialTop((current) =>
+        current !== undefined && Math.abs(current - next) < 0.5
+          ? current
+          : next,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(paper);
+    observer.observe(titleRow);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [headerImageUrl]);
   const headerModalOpen = useHeaderImageModalStore((s) => s.open);
   const setHeaderModalOpen = useHeaderImageModalStore((s) => s.setOpen);
-  const canEditHeader = editMode && !readOnly;
 
   // The open flag is shared (the top-bar overflow menu opens the same
   // modal), so clear it when this editor goes away rather than leaving
@@ -358,6 +401,7 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
   return (
     <>
       <Paper
+        ref={paperRef}
         // AppShell already provides the page card surface; the editor sits
         // on top of it at the main-panel elevation so both surfaces resolve
         // to the same base + overlay composite.
@@ -461,44 +505,43 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
           }}
         >
           {/* The title is only editable while the editor is in edit
-              mode. Read-only shares stay non-editable even there. */}
-          {headerImageUrl ? (
-            <Box
-              sx={{
-                mx: forceFullWidth ? 0 : `-${M3}`,
-                position: "relative",
-              }}
-            >
-              <HeaderImageBanner
-                imageUrl={headerImageUrl}
-                alt={NOTE_HEADER_IMAGE_ALT}
-                onChange={
-                  canEditHeader
-                    ? () => setHeaderModalOpen(true)
-                    : undefined
-                }
+              mode. Read-only shares stay non-editable even there. The
+              right padding keeps the title (and banner action) clear of
+              the speed dial pinned to the editor's top-right corner. */}
+          <Box sx={{ pr: 6 }}>
+            {headerImageUrl ? (
+              <Box
+                sx={{
+                  mx: forceFullWidth ? 0 : `-${M3}`,
+                  position: "relative",
+                }}
               >
-                <Box sx={{ width: "100%" }}>
-                  <NoteTitleBar
-                    title={title}
-                    setTitle={setTitleFromUser}
-                    forceFullWidth={forceFullWidth}
-                    readOnly={readOnly || !editMode}
-                    fitContent
-                  />
-                </Box>
-              </HeaderImageBanner>
-            </Box>
-          ) : (
-            <NoteTitleBar
-              title={title}
-              setTitle={setTitleFromUser}
-              forceFullWidth={forceFullWidth}
-              readOnly={readOnly || !editMode}
-              showHeaderImageAction={canEditHeader}
-              onInsertHeaderImage={() => setHeaderModalOpen(true)}
-            />
-          )}
+                <HeaderImageBanner
+                  imageUrl={headerImageUrl}
+                  alt={NOTE_HEADER_IMAGE_ALT}
+                >
+                  <Box ref={titleRowRef} sx={{ width: "100%" }}>
+                    <NoteTitleBar
+                      title={title}
+                      setTitle={setTitleFromUser}
+                      forceFullWidth={forceFullWidth}
+                      readOnly={readOnly || !editMode}
+                      fitContent
+                    />
+                  </Box>
+                </HeaderImageBanner>
+              </Box>
+            ) : (
+              <Box ref={titleRowRef}>
+                <NoteTitleBar
+                  title={title}
+                  setTitle={setTitleFromUser}
+                  forceFullWidth={forceFullWidth}
+                  readOnly={readOnly || !editMode}
+                />
+              </Box>
+            )}
+          </Box>
 
           {editor && viewMode === "rich" && (
             <NoteRichEditor
@@ -523,14 +566,11 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
             <Typography color="textSecondary">Loading editor...</Typography>
           )}
         </Box>
+        <NoteActionsSpeedDial top={speedDialTop} />
       </Paper>
 
       {/* Floating editor actions */}
-      <InsertSpeedDial
-        editor={editor}
-        setSourceMarkdown={setSourceMarkdownFromUser}
-        sourceMarkdown={sourceMarkdown}
-      />
+      <InsertSpeedDial editor={editor} sourceMarkdown={sourceMarkdown} />
 
       {/* VS Code-style find/replace. Mounted even when closed so it can
           capture Ctrl/Cmd+F before the browser's native find UI. */}
