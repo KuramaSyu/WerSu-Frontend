@@ -13,6 +13,7 @@ export interface NoteStats {
   words: number;
   letters: number;
   rows: number;
+  sentences: number;
 }
 
 interface NoteStatsState {
@@ -21,12 +22,15 @@ interface NoteStatsState {
   clear: () => void;
 }
 
-const EMPTY: NoteStats = { words: 0, letters: 0, rows: 0 };
+const EMPTY: NoteStats = { words: 0, letters: 0, rows: 0, sentences: 0 };
 
 /** Elementwise equality for the stats triple so unchanged content
  *  doesn't churn the panel. */
 const sameStats = (a: NoteStats, b: NoteStats): boolean =>
-  a.words === b.words && a.letters === b.letters && a.rows === b.rows;
+  a.words === b.words &&
+  a.letters === b.letters &&
+  a.rows === b.rows &&
+  a.sentences === b.sentences;
 
 export const useNoteStatsStore = create<NoteStatsState>((set) => ({
   stats: EMPTY,

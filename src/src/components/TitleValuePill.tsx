@@ -62,9 +62,9 @@ const VALUE_PX_BY_SIZE: Record<TitleValuePillSize, number> = {
 };
 
 const VALUE_PY_BY_SIZE: Record<TitleValuePillSize, number> = {
-  small: 0.125,
-  medium: 0.25,
-  large: 0.25,
+  small: 0.5,
+  medium: 0.5,
+  large: 0.5,
 };
 
 export const TitleValuePill: React.FC<TitleValuePills> = ({

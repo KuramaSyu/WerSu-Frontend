@@ -76,7 +76,7 @@ const table = (...rows: PMNode[]): PMNode =>
 
 describe("computeStats", () => {
   it("returns all-zeros for an empty document", () => {
-    expect(computeStats(doc())).toEqual({ words: 0, letters: 0, rows: 0 });
+    expect(computeStats(doc())).toEqual({ words: 0, letters: 0, rows: 0, sentences: 0 });
   });
 
   it("counts a single word on one row", () => {
@@ -84,6 +84,7 @@ describe("computeStats", () => {
       words: 1,
       letters: 5,
       rows: 1,
+      sentences: 1,
     });
   });
 
@@ -92,6 +93,7 @@ describe("computeStats", () => {
       words: 3,
       letters: 3,
       rows: 1,
+      sentences: 1,
     });
   });
 
@@ -102,6 +104,7 @@ describe("computeStats", () => {
       words: 2,
       letters: 10,
       rows: 2,
+      sentences: 2,
     });
   });
 
@@ -110,6 +113,7 @@ describe("computeStats", () => {
       words: 2,
       letters: 10,
       rows: 2,
+      sentences: 2,
     });
   });
 
@@ -118,6 +122,7 @@ describe("computeStats", () => {
       words: 2,
       letters: 2,
       rows: 1,
+      sentences: 1,
     });
   });
 
@@ -126,6 +131,7 @@ describe("computeStats", () => {
       words: 2,
       letters: 10,
       rows: 1,
+      sentences: 1,
     });
   });
 });
@@ -136,6 +142,7 @@ describe("counting strategies", () => {
       words: 2,
       letters: 10,
       rows: 1,
+      sentences: 1,
     });
   });
 
@@ -161,6 +168,7 @@ describe("counting strategies", () => {
       words: 6,
       letters: 6,
       rows: 3,
+      sentences: 1,
     });
   });
 
@@ -170,6 +178,7 @@ describe("counting strategies", () => {
       words: 4,
       letters: 11,
       rows: 2,
+      sentences: 1,
     });
   });
 
@@ -182,6 +191,7 @@ describe("counting strategies", () => {
       words: 0,
       letters: 0,
       rows: 1,
+      sentences: 0,
     });
   });
 

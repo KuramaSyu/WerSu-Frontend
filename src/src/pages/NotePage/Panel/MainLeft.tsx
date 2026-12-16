@@ -321,6 +321,7 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
         <NoteActionPanel
           isLoading={!note}
           lastEditedLabel={formatTimestamp(note?.updated_at)}
+          lastEditedAt={note?.updated_at}
           parentDirectories={parentDirectoryPaths}
           permissionSections={EMPTY_PERMISSION_SECTIONS}
           onNavigateToDirectory={

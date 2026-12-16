@@ -30,6 +30,7 @@ export interface NoteStats {
   words: number;
   letters: number;
   rows: number;
+  sentences: number;
 }
 
 /**
@@ -50,6 +51,15 @@ export const countWords = (text: string): number =>
 export const countLetters = (text: string): number =>
   text.match(LETTER_RE)?.length ?? 0;
 
+/** Sentences are chunks separated by terminal punctuation (. ! ?). */
+export const countSentences = (text: string): number => {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed
+    .split(/[.!?]+(?:\s+|$)/)
+    .filter((part) => part.trim().length > 0).length;
+};
+
 /** Text of a node with block boundaries preserved as `\n`. */
 const textOf = (node: PMNode): string =>
   node.textBetween(0, node.content.size, "\n");
@@ -57,7 +67,12 @@ const textOf = (node: PMNode): string =>
 /** Words and letters from `node`'s text, plus an explicit row count. */
 const statsFor = (node: PMNode, rows: number): NoteStats => {
   const text = textOf(node);
-  return { words: countWords(text), letters: countLetters(text), rows };
+  return {
+    words: countWords(text),
+    letters: countLetters(text),
+    rows,
+    sentences: countSentences(text),
+  };
 };
 
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
@@ -149,7 +164,7 @@ export const pickStatsStrategy = (node: PMNode): CountStrategy | null =>
  * (blockquote, details, ...) are descended into.
  */
 export const computeStats = (doc: PMNode): NoteStats => {
-  const total: NoteStats = { words: 0, letters: 0, rows: 0 };
+  const total: NoteStats = { words: 0, letters: 0, rows: 0, sentences: 0 };
   const visit = (node: PMNode) => {
     node.forEach((child) => {
       const strategy = pickStatsStrategy(child);
@@ -158,6 +173,7 @@ export const computeStats = (doc: PMNode): NoteStats => {
         total.words += counted.words;
         total.letters += counted.letters;
         total.rows += counted.rows;
+        total.sentences += counted.sentences;
         return; // The strategy owns the whole subtree.
       }
       visit(child);
