@@ -9,6 +9,7 @@
 
 import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Box, Stack, Tooltip, Typography } from "@mui/material";
+import type { TooltipProps } from "@mui/material";
 import CodeIcon from "@mui/icons-material/Code";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -48,6 +49,40 @@ const SOURCE_STATES: StateFabState[] = [
   { key: "rich", icon: <ArticleIcon />, text: "Rich" },
   { key: "source", icon: <CodeIcon />, text: "Source" },
 ];
+
+// StateFab changes width when it expands (on hover or on a state change).
+// MUI's Tooltip only positions when it opens, so the anchor can keep
+// growing after the tooltip has already been placed, leaving it off-centre.
+// Re-run Popper's positioning whenever the anchor resizes so the tooltip
+// stays centred over the animated FAB.
+type PopperResizeArgs = {
+  state: { elements: { reference: Element | null } };
+  instance: { forceUpdate: () => void };
+};
+
+const anchorResizeModifier = {
+  name: "anchorResize",
+  enabled: true,
+  phase: "main" as const,
+  fn: () => {},
+  effect: ({ state, instance }: PopperResizeArgs) => {
+    const reference = state.elements.reference;
+    if (!reference || typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+    const observer = new ResizeObserver(() => instance.forceUpdate());
+    observer.observe(reference);
+    return () => observer.disconnect();
+  },
+};
+
+const fabTooltipSlotProps: TooltipProps["slotProps"] = {
+  popper: {
+    popperOptions: {
+      modifiers: [anchorResizeModifier],
+    },
+  },
+};
 
 const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
   editor,
@@ -218,7 +253,11 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
         zIndex: 1300,
       }}
     >
-      <Tooltip title={readOnly ? readOnlyLabel : readWriteLabel}>
+      <Tooltip
+        title={readOnly ? readOnlyLabel : readWriteLabel}
+        arrow
+        slotProps={fabTooltipSlotProps}
+      >
         {readOnly ? (
           <Box
             role="img"
@@ -255,7 +294,11 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
         )}
       </Tooltip>
       {showSourceModeFab && (
-        <Tooltip title={sourceToggleLabel}>
+        <Tooltip
+          title={sourceToggleLabel}
+          arrow
+          slotProps={fabTooltipSlotProps}
+        >
           <StateFab
             states={SOURCE_STATES}
             activeKey={isRich ? "rich" : "source"}
