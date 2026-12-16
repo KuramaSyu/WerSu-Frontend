@@ -3,16 +3,23 @@
 // Floating chip above the most recent smart-text correction. Shows the
 // the original ASCII sequence and an undo arrow as one button,
 // and a "Disable 30s" button that suspends completions in this editor.
-// Chips disappear after ten seconds; Backspace undoes the correction and
+// Chips disappear after eight seconds; Backspace undoes the correction and
 // dismisses the chip immediately.
 // ---------------------------------------------------------------------------
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { Editor } from "@tiptap/core";
 import { posToDOMRect } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import type { VirtualElement } from "@floating-ui/react";
-import { Button, Divider, Grow, Paper, Tooltip, useTheme } from "@mui/material";
+import { Box, Button, Divider, Grow, keyframes, Paper, Tooltip, useTheme } from "@mui/material";
 import UndoIcon from "@mui/icons-material/Undo";
 import { BubbleMenuSurface } from "./BubbleMenus/BubbleMenuSurface";
 import {
@@ -27,6 +34,17 @@ export interface SmartTextReplacementChipProps {
   editor: Editor;
   enabled?: boolean;
 }
+
+/**
+ * Drains the pill outline over the chip's remaining lifetime, so the
+ * stroke doubles as a linear countdown until the chip disappears.
+ * `pathLength={1}` lets the dash offset work without measuring the
+ * rounded perimeter.
+ */
+const countdownAnimation = keyframes`
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: -1; }
+`;
 
 function correctionRect(
   editor: Editor,
@@ -57,7 +75,7 @@ export const SmartTextReplacementChip = ({
     selector: (ctx) => getSmartTextReplacementState(ctx.editor.state).correction,
   });
 
-  // Chips live for ten seconds. The deadline is stored on the correction
+  // Chips live for eight seconds. The deadline is stored on the correction
   // so remapping (typing after it) does not restart the countdown.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -82,9 +100,47 @@ export const SmartTextReplacementChip = ({
   // prop change during render avoids an extra effect-driven render.
   const [shownCorrection, setShownCorrection] =
     useState<SmartTextCorrection | null>(null);
+  const [countdown, setCountdown] = useState<{
+    expiresAt: number;
+    durationMs: number;
+  } | null>(null);
   if (correction && correction !== shownCorrection) {
     setShownCorrection(correction);
+    // Freeze the remaining lifetime at the moment the chip appears so
+    // re-renders cannot restart or retime the outline animation.
+    setCountdown({
+      expiresAt: correction.expiresAt,
+      durationMs: Math.max(0, correction.expiresAt - Date.now()),
+    });
   }
+
+  // The chip width depends on its content, so measure it to keep the SVG
+  // outline's rounded corners and path length exact as it resizes.
+  const chipRef = useRef<HTMLDivElement | null>(null);
+  const [chipSize, setChipSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = chipRef.current;
+    if (!el) return;
+    const update = () => {
+      // offsetWidth/Height ignore the Grow transform, so the outline is
+      // measured at its final size instead of mid-scale-in.
+      const width = el.offsetWidth;
+      const height = el.offsetHeight;
+      setChipSize((prev) =>
+        prev.width === width && prev.height === height
+          ? prev
+          : { width, height },
+      );
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shownCorrection]);
 
   const [rect, setRect] = useState<DOMRect | null>(null);
   useEffect(() => {
@@ -135,20 +191,66 @@ export const SmartTextReplacementChip = ({
           style={{ transformOrigin: "bottom center" }}
         >
           <Paper
+            ref={chipRef}
             data-smart-text-replacement-chip=""
             elevation={4}
             sx={{
+              position: "relative",
               display: "flex",
               alignItems: "center",
               gap: theme.spacing(0.25),
               px: theme.spacing(0.75),
               py: theme.spacing(0.25),
               borderRadius: 999,
-              border: `1px solid ${theme.palette.divider}`,
               backgroundColor: theme.palette.background.paper,
               whiteSpace: "nowrap",
             }}
           >
+            {chipSize.width > 0 && chipSize.height > 0 && countdown ? (
+              <Box
+                component="svg"
+                aria-hidden
+                data-testid="smart-text-replacement-countdown"
+                width={chipSize.width}
+                height={chipSize.height}
+                viewBox={`0 0 ${chipSize.width} ${chipSize.height}`}
+                sx={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  zIndex: 1,
+                  pointerEvents: "none",
+                  overflow: "visible",
+                }}
+              >
+                <Box
+                  component="rect"
+                  key={countdown.expiresAt}
+                  data-motion-exempt="true"
+                  x={1}
+                  y={1}
+                  width={Math.max(0, chipSize.width - 2)}
+                  height={Math.max(0, chipSize.height - 2)}
+                  rx={Math.max(0, (chipSize.height - 2) / 2)}
+                  ry={Math.max(0, (chipSize.height - 2) / 2)}
+                  fill="none"
+                  stroke={theme.elevate(theme.palette.background.paper, 21)}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  pathLength={1}
+                  strokeDasharray={1}
+                  style={
+                    {
+                      "--motion-duration": `${countdown.durationMs}ms`,
+                    } as CSSProperties
+                  }
+                  sx={{
+                    animation: `${countdownAnimation} ${countdown.durationMs}ms linear forwards`,
+                  }}
+                />
+              </Box>
+            ) : null}
             <Tooltip arrow placement="top" title="Undo this correction">
               <Button
                 size="small"

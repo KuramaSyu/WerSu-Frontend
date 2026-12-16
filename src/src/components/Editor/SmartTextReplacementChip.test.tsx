@@ -145,7 +145,7 @@ describe("SmartTextReplacementChip", () => {
     expect(getSmartTextReplacementState(editor.state).correction).toBeNull();
   });
 
-  it("hides itself after ten seconds", () => {
+  it("hides itself after its timeout", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
     try {

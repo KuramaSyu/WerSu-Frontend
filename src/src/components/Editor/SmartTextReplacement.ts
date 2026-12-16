@@ -62,7 +62,7 @@ const smartReplacementRules: SmartReplacementRule[] = [
 ];
 
 /** How long the undo/suspend chip stays visible above a correction. */
-export const SMART_TEXT_REPLACEMENT_CHIP_MS = 10_000;
+export const SMART_TEXT_REPLACEMENT_CHIP_MS = 8_000;
 /** How long the chip's "disable" button suspends completions. */
 export const SMART_TEXT_REPLACEMENT_DISABLE_MS = 30_000;
 
