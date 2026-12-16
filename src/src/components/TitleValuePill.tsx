@@ -18,9 +18,10 @@ import { useThemeStore } from "../zustand/useThemeStore";
  * a sentence without breaking the paragraph into block-level rows.
  *
  * `color` selects the value background palette; it defaults to `secondary`.
+ * Use `neutral` for a subdued background that does not compete with content.
  */
 export type TitleValuePillSize = "small" | "medium" | "large";
-export type TitleValuePillColor = "primary" | "secondary";
+export type TitleValuePillColor = "primary" | "secondary" | "neutral";
 
 export interface TitleValuePills {
   title: string;
@@ -76,7 +77,14 @@ export const TitleValuePill: React.FC<TitleValuePills> = ({
   const { theme } = useThemeStore();
   const component = inline ? "span" : "div";
   const valuePalette =
-    color === "primary" ? theme.palette.primary : theme.palette.secondary;
+    color === "primary"
+      ? theme.palette.primary
+      : color === "neutral"
+        ? {
+            main: theme.palette.action.selected,
+            contrastText: theme.palette.text.primary,
+          }
+        : theme.palette.secondary;
 
   return (
     <Paper

@@ -9,6 +9,8 @@ import {
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
+import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 import { RailSection } from "../../../components/Panels/RailSection";
 import { TitleValuePill } from "../../../components/TitleValuePill";
 import { useNoteStatsStore } from "../../../zustand/noteStatsStore";
@@ -75,7 +77,6 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
   return (
     <RailSection
       title="Metadata"
-      description="Timestamps, parent books or chapters and size."
       icon={<InfoOutlinedIcon />}
       collapsible
       defaultExpanded
@@ -86,17 +87,11 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
         </Typography>
       ) : (
         <Stack spacing={1.5}>
-          <Stack spacing={0.5}>
-            <Typography variant="caption" color="textSecondary">
-              Last edited
-            </Typography>
-            <Typography variant="body2">{lastEditedLabel}</Typography>
-          </Stack>
+          <Typography variant="body2" color="textSecondary">
+            {lastEditedLabel}
+          </Typography>
 
           <Stack spacing={0.5}>
-            <Typography variant="caption" color="textSecondary">
-              Parent books or chapters
-            </Typography>
             {parentDirectories.length === 0 && (
               <Typography variant="body2" color="textSecondary">
                 Root
@@ -117,6 +112,7 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                 <ListItem key={parent.id} disablePadding sx={{ width: "auto" }}>
                   <Chip
                     label={parent.label}
+                    icon={<MenuBookOutlinedIcon />}
                     variant="outlined"
                     onClick={() => onNavigateToDirectory(parent.id)}
                     onDelete={
@@ -150,9 +146,6 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
           </Stack>
 
           <Stack spacing={0.5}>
-            <Typography variant="caption" color="textSecondary">
-              Tags
-            </Typography>
             {tags.length === 0 && (
               <Typography variant="body2" color="textSecondary">
                 No tags
@@ -173,6 +166,7 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                 <ListItem key={tag.id} disablePadding sx={{ width: "auto" }}>
                   <Chip
                     label={tag.label}
+                    icon={<LocalOfferOutlinedIcon />}
                     variant="outlined"
                     onClick={() => onNavigateToTag(tag.id)}
                     onDelete={
@@ -203,15 +197,22 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
             </List>
           </Stack>
 
-          <Stack spacing={0.5}>
-            <Typography variant="caption" color="textSecondary">
-              Content
-            </Typography>
-            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
-              <TitleValuePill title="Words" value={String(stats.words)} />
-              <TitleValuePill title="Letters" value={String(stats.letters)} />
-              <TitleValuePill title="Rows" value={String(stats.rows)} />
-            </Stack>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
+            <TitleValuePill
+              title="Words"
+              value={String(stats.words)}
+              color="neutral"
+            />
+            <TitleValuePill
+              title="Letters"
+              value={String(stats.letters)}
+              color="neutral"
+            />
+            <TitleValuePill
+              title="Rows"
+              value={String(stats.rows)}
+              color="neutral"
+            />
           </Stack>
         </Stack>
       )}
