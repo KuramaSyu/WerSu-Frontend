@@ -14,13 +14,20 @@ import {
 } from "../../zustand/usePersonalizationSettings";
 
 /**
- * Left rail for the Home page: the three history blocks (last used,
- * frequently used, recent activity).
+ * Left rail for the Home page: last used and frequently used.
  *
- * The first two blocks read their window / algorithm / row count from
+ * Recent activity is disabled in this rail because it is shown on the
+ * Home screen (NotesTabs) instead; keeping it here would duplicate the
+ * list. The section is still wired up below behind a flag so it can be
+ * re-enabled without re-implementing it.
+ *
+ * The history blocks read their window / algorithm / row count from
  * the Personalize settings, so the user can tune how the rail is built
  * without touching the Home page itself.
  */
+const ENABLE_FREQUENTLY_USED_SECTION = true;
+const ENABLE_RECENT_ACTIVITY_SECTION = false;
+
 export const HomeLeftPanel: React.FC = () => {
   const frequentlyUsedDays = usePersonalizationSettings(
     (state) => state.frequentlyUsedDays,
@@ -51,28 +58,29 @@ export const HomeLeftPanel: React.FC = () => {
         />
       </RailSection>
 
-      <RailSection title="Frequently used" icon={<LocalFireDepartmentIcon />}>
-        <FrequentlyUsedPanel
-          title={null}
-          limit={frequentlyUsedRailLimit}
-          algorithm={frequentlyUsedAlgorithm}
-          uniquePerDay={uniquePerDayForCounting(frequentlyUsedCounting)}
-          days={frequentlyUsedDays ?? undefined}
-        />
-      </RailSection>
+      {ENABLE_FREQUENTLY_USED_SECTION && (
+        <RailSection title="Frequently used" icon={<LocalFireDepartmentIcon />}>
+          <FrequentlyUsedPanel
+            title={null}
+            limit={frequentlyUsedRailLimit}
+            algorithm={frequentlyUsedAlgorithm}
+            uniquePerDay={uniquePerDayForCounting(frequentlyUsedCounting)}
+            days={frequentlyUsedDays ?? undefined}
+            dividers={false}
+          />
+        </RailSection>
+      )}
 
-      <RailSection
-        title="Recent activity"
-        description="Latest edits, views and moves."
-        icon={<ScheduleIcon />}
-      >
-        <RecentActivityPanel
-          title={null}
-          target={{ type: "root" }}
-          allUsers
-          dividers={false}
-        />
-      </RailSection>
+      {ENABLE_RECENT_ACTIVITY_SECTION && (
+        <RailSection title="Recent activity" icon={<ScheduleIcon />}>
+          <RecentActivityPanel
+            title={null}
+            target={{ type: "root" }}
+            allUsers
+            dividers={false}
+          />
+        </RailSection>
+      )}
     </UpperPanel>
   );
 };

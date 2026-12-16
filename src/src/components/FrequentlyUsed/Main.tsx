@@ -28,6 +28,8 @@ export interface FrequentlyUsedPanelProps {
   days?: number;
   /** Count at most one hit per note per day. */
   uniquePerDay?: boolean;
+  /** Render dividers between rows. Defaults to true. */
+  dividers?: boolean;
 }
 
 /**
@@ -50,6 +52,7 @@ export const FrequentlyUsedPanel: React.FC<FrequentlyUsedPanelProps> = ({
   algorithm = "MOST_USED_ALGORITHM_LOG_COUNT",
   days,
   uniquePerDay,
+  dividers = true,
 }) => {
   const { rows, isLoading, hasError } = useFrequentlyUsedRows({
     limit,
@@ -72,6 +75,7 @@ export const FrequentlyUsedPanel: React.FC<FrequentlyUsedPanelProps> = ({
       errorText="Failed to load frequently used notes."
       emptyText="No frequently used notes yet."
       spacing={0.25}
+      dividers={dividers}
       renderRow={(entry) => {
         const e = entry as HistoryRowEntry;
         return (

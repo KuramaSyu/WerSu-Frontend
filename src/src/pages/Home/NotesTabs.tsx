@@ -25,6 +25,7 @@ import {
 import NotesIcon from "@mui/icons-material/Notes";
 import DraftsIcon from "@mui/icons-material/Drafts";
 import LocalFireDepartmentIcon from "@mui/icons-material/LocalFireDepartment";
+import ScheduleIcon from "@mui/icons-material/Schedule";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { M1 } from "../../statics";
 import { FilterChip } from "../../components/FilterChip";
@@ -32,6 +33,7 @@ import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { DraftNotes } from "./DraftNotes";
 import { RecentNotes } from "./RecentNotes";
 import { FrequentlyUsedNotes } from "./FrequentlyUsedNotes";
+import { RecentActivityPanel } from "../../components/RecentActivity/Main";
 import { useAllDirectoriesQuery } from "../../api/queries/directoryQueries";
 import { useTagsQuery } from "../../api/queries/tagQueries";
 import { expandToSubtree } from "../../zustand/useSearchFilterStore";
@@ -43,8 +45,18 @@ import type { MostUsedAlgorithm } from "../../api/models/history";
 const RECENT_TAB = 0;
 const DRAFTS_TAB = 1;
 const FREQUENT_TAB = 2;
+const RECENT_ACTIVITY_TAB = 3;
 
-/** The three note lists, shared by the desktop tabs and the mobile dropdown. */
+// Recent notes is disabled on the Home screen because the same recent /
+// last-used list lives in the Home left rail. Keep the tab and its view
+// wired up so it can be re-enabled without re-implementing it.
+const ENABLE_RECENT_NOTES_TAB = false;
+
+// Frequently used is disabled on the Home screen because it lives in the
+// Home left rail. Keep the tab wired up so it can be re-enabled easily.
+const ENABLE_FREQUENTLY_USED_TAB = false;
+
+/** The note lists, shared by the desktop tabs and the mobile dropdown. */
 const TAB_OPTIONS: { value: number; label: string; icon: ReactElement }[] = [
   {
     value: RECENT_TAB,
@@ -57,7 +69,24 @@ const TAB_OPTIONS: { value: number; label: string; icon: ReactElement }[] = [
     label: "Frequently used",
     icon: <LocalFireDepartmentIcon fontSize="small" />,
   },
+  {
+    value: RECENT_ACTIVITY_TAB,
+    label: "Recent activity",
+    icon: <ScheduleIcon fontSize="small" />,
+  },
 ];
+
+const isTabEnabled = (value: number) =>
+  value === DRAFTS_TAB ||
+  value === RECENT_ACTIVITY_TAB ||
+  (value === RECENT_TAB && ENABLE_RECENT_NOTES_TAB) ||
+  (value === FREQUENT_TAB && ENABLE_FREQUENTLY_USED_TAB);
+
+const VISIBLE_TAB_OPTIONS = TAB_OPTIONS.filter((option) =>
+  isTabEnabled(option.value),
+);
+
+const DEFAULT_TAB = RECENT_ACTIVITY_TAB;
 
 /** Filter categories offered in the filter row. */
 type FilterCategory = "directory" | "window" | "type";
@@ -115,7 +144,7 @@ const PILL_GROUP_SX = {
 export interface NotesTabsProps {
   /** Notes for the "Recent notes" tab, newest first. */
   notes?: MinimalNote[];
-  /** Tab to select on first render. Defaults to "Recent notes". */
+  /** Tab to select on first render. Defaults to "Recent activity". */
   initialTab?: number;
   /** Most recent view/edit time per note id (ms since epoch). */
   lastActivityById?: ReadonlyMap<string, number>;
@@ -131,13 +160,15 @@ export interface NotesTabsProps {
  */
 export const NotesTabs: React.FC<NotesTabsProps> = ({
   notes,
-  initialTab = RECENT_TAB,
+  initialTab = DEFAULT_TAB,
   lastActivityById,
 }) => {
   const { isMobile } = useBreakpoint();
   const theme = useTheme();
   const primaryAccent = theme.palette.primary.main;
-  const [tab, setTab] = useState(initialTab);
+  const [tab, setTab] = useState(
+    isTabEnabled(initialTab) ? initialTab : DEFAULT_TAB,
+  );
   const [activeFilter, setActiveFilter] = useState<FilterCategory | null>(null);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [algorithm, setAlgorithm] =
@@ -403,7 +434,7 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               "& .MuiOutlinedInput-notchedOutline": { border: "none" },
             }}
           >
-            {TAB_OPTIONS.map((option) => (
+            {VISIBLE_TAB_OPTIONS.map((option) => (
               <MenuItem key={option.value} value={option.value}>
                 <Stack
                   direction="row"
@@ -425,9 +456,10 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
             allowScrollButtonsMobile
             sx={{ flex: 1, minWidth: 0 }}
           >
-            {TAB_OPTIONS.map((option) => (
+            {VISIBLE_TAB_OPTIONS.map((option) => (
               <Tab
                 key={option.value}
+                value={option.value}
                 icon={option.icon}
                 iconPosition="start"
                 label={option.label}
@@ -594,7 +626,7 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
       </Dialog>
 
       <Box sx={{ mt: 2 }}>
-        {tab === RECENT_TAB && (
+        {ENABLE_RECENT_NOTES_TAB && tab === RECENT_TAB && (
           <RecentNotes
             notes={notes}
             filterDirectoryIds={filterDirectoryIds}
@@ -612,7 +644,7 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
             onDirectoryClick={handleDirectoryClick}
           />
         )}
-        {tab === FREQUENT_TAB && (
+        {ENABLE_FREQUENTLY_USED_TAB && tab === FREQUENT_TAB && (
           <FrequentlyUsedNotes
             notes={notes}
             algorithm={algorithm}
@@ -620,6 +652,14 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
             uniquePerDay={uniquePerDay}
             directoryIds={selectedDirectoryIds}
             onDirectoryClick={handleDirectoryClick}
+          />
+        )}
+        {tab === RECENT_ACTIVITY_TAB && (
+          <RecentActivityPanel
+            title={null}
+            target={{ type: "root" }}
+            allUsers
+            days={days}
           />
         )}
       </Box>
