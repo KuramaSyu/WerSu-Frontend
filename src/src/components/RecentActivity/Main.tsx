@@ -6,11 +6,11 @@ import {
   type HistoryRowEntry,
   type HistoryTarget,
   getHistoryRowMeta,
-  formatHistoryRowTimestamp,
   formatHistoryRowTitle,
   groupHistoryRowsByDay,
 } from "./HistoryRowFeatures";
 import { FeatureFlagName, useFeatureStore } from "../../zustand/FeatureStore";
+import { CompactRelativeTime } from "../CompactRelativeTime";
 import {
   HistoryListPanel,
   IconTitleSubtitleRow,
@@ -136,7 +136,7 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
                   />
                 ) : undefined
               }
-              subtitle={e.at ? formatHistoryRowTimestamp(e.at) : undefined}
+              subtitle={e.at ? <CompactRelativeTime value={e.at} /> : undefined}
               onClick={() => navigate(`/n/${e.note_id}`)}
               iconTooltip={meta.label}
               developerDebug={developerMode ? JSON.stringify(e) : undefined}

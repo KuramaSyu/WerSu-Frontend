@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { formatDistanceToNow } from "date-fns";
+import { formatCompactRelativeTime } from "../../utils/compactRelativeTime";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -365,7 +365,7 @@ export const formatHistoryRowTimestamp = (iso: string): string => {
   if (Number.isNaN(date.getTime())) {
     return iso;
   }
-  return formatDistanceToNow(date, { addSuffix: true });
+  return formatCompactRelativeTime(date);
 };
 
 /** True when key carries the entity id in any position. Accepts both

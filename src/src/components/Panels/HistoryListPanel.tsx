@@ -19,6 +19,8 @@ export interface IconTitleSubtitleRowProps {
   icon?: React.ReactNode;
   /** Required main title line. */
   title: React.ReactNode;
+  /** Render a small bullet dot before the content (used for grouped lists). */
+  bullet?: boolean;
   /** Optional trailing element on the title line (count chips, status badges). */
   titleAccessory?: React.ReactNode;
   /** Optional secondary line under the title (descriptions / timestamps). */
@@ -41,6 +43,7 @@ export interface IconTitleSubtitleRowProps {
 export const IconTitleSubtitleRow: React.FC<IconTitleSubtitleRowProps> = ({
   icon,
   title,
+  bullet = false,
   titleAccessory,
   subtitle,
   onClick,
@@ -91,6 +94,20 @@ export const IconTitleSubtitleRow: React.FC<IconTitleSubtitleRowProps> = ({
           </Box>
         </Tooltip>
       )}
+      {bullet && (
+        <Box
+          aria-hidden
+          sx={{
+            width: 4,
+            height: 4,
+            borderRadius: "50%",
+            backgroundColor: "currentColor",
+            opacity: 0.55,
+            flexShrink: 0,
+            alignSelf: "center",
+          }}
+        />
+      )}
       <Box sx={{ flex: 1, minWidth: 0 }} aria-label={"Creation time"}>
         {titleAccessory ? (
           <Stack
@@ -139,11 +156,19 @@ export const IconTitleSubtitleRow: React.FC<IconTitleSubtitleRowProps> = ({
   );
 };
 
+export interface HistoryListGroup {
+  key: string;
+  label: string;
+  rows: ReadonlyArray<unknown>;
+}
+
 /** Props for HistoryListPanel.
  *  Caller supplies rows / isLoading / hasError, three messaging strings, and a renderRow callback. */
 export interface HistoryListPanelProps {
   /** Row data; pass the resolved entries from your data hook. */
   rows: ReadonlyArray<unknown>;
+  /** Optional grouped rows rendered under sticky-looking date headings. */
+  groups?: ReadonlyArray<HistoryListGroup>;
   /** Render a single entry as a row. Caller owns icon / title / subtitle. */
   renderRow: (row: unknown, index: number) => React.ReactNode;
   /** Loading flag from the data hook. */
@@ -166,6 +191,7 @@ export interface HistoryListPanelProps {
  *  Container color reads from active theme's text.secondary so it dims with the surrounding PanelSection on not-hover. */
 export const HistoryListPanel: React.FC<HistoryListPanelProps> = ({
   rows,
+  groups,
   renderRow,
   isLoading,
   hasError,
@@ -202,11 +228,45 @@ export const HistoryListPanel: React.FC<HistoryListPanelProps> = ({
           {emptyText}
         </Typography>
       )}
-      <Stack spacing={spacing} divider={<Divider flexItem />}>
-        {rows.map((row, index) => (
-          <React.Fragment key={index}>{renderRow(row, index)}</React.Fragment>
-        ))}
-      </Stack>
+      {groups ? (
+        <Stack spacing={1.25}>
+          {groups
+            .filter((group) => group.rows.length > 0)
+            .map((group) => (
+              <Box key={group.key}>
+                {/* Labels stay flush; the group content is indented and dotted. */}
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: "block",
+                    px: 1,
+                    pb: 0.25,
+                    fontWeight: 600,
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    color: "inherit",
+                    opacity: 0.68,
+                  }}
+                >
+                  {group.label}
+                </Typography>
+                <Stack spacing={spacing} sx={{ pl: 1 }}>
+                  {group.rows.map((row, index) => (
+                    <React.Fragment key={index}>
+                      {renderRow(row, index)}
+                    </React.Fragment>
+                  ))}
+                </Stack>
+              </Box>
+            ))}
+        </Stack>
+      ) : (
+        <Stack spacing={spacing} divider={<Divider flexItem />}>
+          {rows.map((row, index) => (
+            <React.Fragment key={index}>{renderRow(row, index)}</React.Fragment>
+          ))}
+        </Stack>
+      )}
     </Box>
   );
 };

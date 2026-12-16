@@ -9,7 +9,7 @@ import {
 } from "@mui/material";
 import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
-import { formatDistanceToNow } from "date-fns";
+import { CompactRelativeTime } from "../../components/CompactRelativeTime";
 import { alpha } from "@mui/material/styles";
 import { useThemeStore } from "../../zustand/useThemeStore";
 import { blendWithContrast } from "../../utils/blendWithContrast";
@@ -408,20 +408,36 @@ export const FolderCardView: React.FC<FolderCardViewProps> = ({
         </Typography>
         {/* Subtitle slides down + fades on hover; cover re-frames
             to 3:2 at the same time. */}
-        <Typography
-          className="folder-card-subtitle"
-          variant={dims.subtitleVariant}
-          sx={{
-            overflow: "hidden",
-            color: blendWithContrast(theme.palette.text.primary, theme, 1 / 4),
-          }}
-        >
-          {lastModified
-            ? `Modified ${formatDistanceToNow(new Date(lastModified), {
-                addSuffix: true,
-              })}`
-            : "No activity yet"}
-        </Typography>
+        {lastModified ? (
+          <CompactRelativeTime
+            className="folder-card-subtitle"
+            value={lastModified}
+            variant={dims.subtitleVariant}
+            sx={{
+              color: blendWithContrast(
+                theme.palette.text.primary,
+                theme,
+                1 / 4,
+              ),
+              display: "inline-flex",
+            }}
+          />
+        ) : (
+          <Typography
+            className="folder-card-subtitle"
+            variant={dims.subtitleVariant}
+            sx={{
+              overflow: "hidden",
+              color: blendWithContrast(
+                theme.palette.text.primary,
+                theme,
+                1 / 4,
+              ),
+            }}
+          >
+            No activity yet
+          </Typography>
+        )}
       </CardContent>
     </Card>
   );

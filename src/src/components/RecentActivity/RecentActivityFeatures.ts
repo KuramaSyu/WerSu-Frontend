@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatDistanceToNow } from "date-fns";
+import { formatCompactRelativeTime } from "../../utils/compactRelativeTime";
 import { ActivityApi } from "../../api/ActivityApi";
 import type { NoteVersionSummaryReply } from "../../api/models/activity";
 import { queryClient } from "../../api/queryClient";
@@ -110,7 +110,7 @@ export const formatActivityTimestamp = (value: string): string => {
     return value;
   }
 
-  return formatDistanceToNow(date, { addSuffix: true });
+  return formatCompactRelativeTime(date);
 };
 
 /** Builds the label for an activity entry. */

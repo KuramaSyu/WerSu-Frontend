@@ -2,9 +2,9 @@ import { Box, Stack, Typography } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import AddIcon from "@mui/icons-material/Add";
 import type { NoteVersionSummaryReply } from "../../api/models/activity";
+import { CompactRelativeTime } from "../CompactRelativeTime";
 import {
   formatActivityLabel,
-  formatActivityTimestamp,
   getActivityKind,
   type ActivityKind,
 } from "./RecentActivityFeatures";
@@ -55,9 +55,11 @@ export const RecentActivityView: React.FC<RecentActivityViewProps> = ({
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
           {formatActivityLabel(entry)}
         </Typography>
-        <Typography variant="caption" color="textSecondary">
-          {formatActivityTimestamp(entry.created_at)}
-        </Typography>
+        <CompactRelativeTime
+          value={entry.created_at}
+          variant="caption"
+          color="textSecondary"
+        />
       </Box>
     </Stack>
   );

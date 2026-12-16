@@ -154,3 +154,95 @@ export function useLastUsedRows(
     hasError: result.isError,
   };
 }
+
+/** Recency buckets used by the Last used panel. */
+export type LastUsedGroupKey = "today" | "yesterday" | "thisWeek" | "earlier";
+
+export interface LastUsedGroup {
+  key: LastUsedGroupKey;
+  label: string;
+  rows: HistoryRowEntry[];
+}
+
+const LAST_USED_GROUP_ORDER: LastUsedGroupKey[] = [
+  "today",
+  "yesterday",
+  "thisWeek",
+  "earlier",
+];
+
+const LAST_USED_GROUP_LABEL: Record<LastUsedGroupKey, string> = {
+  today: "Today",
+  yesterday: "Yesterday",
+  thisWeek: "This week",
+  earlier: "Earlier",
+};
+
+/** Local midnight `offsetDays` from `now` (safe across DST changes). */
+const localDayStart = (now: Date, offsetDays = 0): number =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays).getTime();
+
+/** Bucket a row timestamp into Today / Yesterday / This week / Earlier. */
+export function lastUsedGroupFor(
+  iso: string | undefined,
+  now: Date = new Date(),
+): LastUsedGroupKey {
+  if (!iso) {
+    return "earlier";
+  }
+  const time = Date.parse(iso);
+  if (Number.isNaN(time)) {
+    return "earlier";
+  }
+
+  const todayStart = localDayStart(now);
+  const yesterdayStart = localDayStart(now, -1);
+  // Rolling seven-day window ending today (today/yesterday have their own
+  // buckets, so "This week" covers the preceding days inside that window).
+  const weekStart = localDayStart(now, -6);
+
+  if (time >= todayStart) {
+    return "today";
+  }
+  if (time >= yesterdayStart) {
+    return "yesterday";
+  }
+  if (time >= weekStart) {
+    return "thisWeek";
+  }
+  return "earlier";
+}
+
+/**
+ * Groups Last used rows by recency while preserving newest-first access order
+ * within each group. Empty groups are omitted.
+ */
+export function groupLastUsedRows(
+  rows: readonly HistoryRowEntry[],
+  now: Date = new Date(),
+): LastUsedGroup[] {
+  const grouped: Record<LastUsedGroupKey, HistoryRowEntry[]> = {
+    today: [],
+    yesterday: [],
+    thisWeek: [],
+    earlier: [],
+  };
+
+  for (const row of rows) {
+    grouped[lastUsedGroupFor(row.at, now)].push(row);
+  }
+
+  return LAST_USED_GROUP_ORDER.map((key) => ({
+    key,
+    label: LAST_USED_GROUP_LABEL[key],
+    rows: [...grouped[key]].sort((a, b) => {
+      const aTime = a.at ? Date.parse(a.at) : Number.NaN;
+      const bTime = b.at ? Date.parse(b.at) : Number.NaN;
+      if (Number.isNaN(aTime) && Number.isNaN(bTime)) return 0;
+      if (Number.isNaN(aTime)) return 1;
+      if (Number.isNaN(bTime)) return -1;
+      return bTime - aTime;
+    }),
+  })).filter((group) => group.rows.length > 0);
+}
+

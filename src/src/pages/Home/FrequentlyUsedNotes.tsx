@@ -190,6 +190,7 @@ export const FrequentlyUsedNotes: React.FC<FrequentlyUsedNotesProps> = ({
         emptyText="No frequently used notes yet."
         bare={bare}
         skeletonIds={detailLoadingIds}
+        hideTime
         onDirectoryClick={onDirectoryClick}
         visibilityScope={NoteVisibilityScope.FREQUENT_NOTES}
       />

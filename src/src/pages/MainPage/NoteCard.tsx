@@ -13,7 +13,7 @@ import {
 import { alpha } from "@mui/material/styles";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import ScheduleIcon from "@mui/icons-material/Schedule";
-import { formatDistanceToNow } from "date-fns";
+import { formatCompactRelativeTime } from "../../utils/compactRelativeTime";
 import { useDraggable } from "@dnd-kit/react";
 import { useNavigate } from "react-router-dom";
 import { Note, type MinimalNote } from "../../api/models/search";
@@ -41,7 +41,7 @@ const updatedLabelFor = (iso: string): string => {
   if (Number.isNaN(date.getTime())) {
     return "Unknown date";
   }
-  return formatDistanceToNow(date, { addSuffix: true });
+  return formatCompactRelativeTime(date);
 };
 
 const LoadingCard: React.FC<{ sx?: object }> = ({ sx }) => (

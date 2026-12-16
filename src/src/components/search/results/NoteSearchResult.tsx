@@ -1,7 +1,8 @@
 import React from "react";
 import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
+import ScheduleIcon from "@mui/icons-material/Schedule";
 import { Chip, Tooltip, alpha } from "@mui/material";
-import { formatDistanceToNowStrict } from "date-fns";
+import { formatCompactRelativeTime } from "../../../utils/compactRelativeTime";
 import type { Note } from "../../../api/models/search";
 import { colorFromString } from "../../../utils/blendWithContrast";
 import { highlightSearchMatch } from "../SearchResultHighlights";
@@ -58,9 +59,7 @@ export class NoteSearchResult implements SearchResult {
         : directoryLabel(dirId, directoriesById);
     const pathTip = directoryPathString(dirId, directoriesById);
     const accent = colorFromString(dirId, this.ctx.theme);
-    const timestamp = formatDistanceToNowStrict(new Date(this.note.updated_at), {
-      addSuffix: true,
-    });
+    const timestamp = formatCompactRelativeTime(this.note.updated_at);
 
     return (
       <>
@@ -75,7 +74,12 @@ export class NoteSearchResult implements SearchResult {
             }}
           />
         </Tooltip>
-        <Chip label={timestamp} variant="outlined" size="small" />
+        <Chip
+          icon={<ScheduleIcon />}
+          label={timestamp}
+          variant="outlined"
+          size="small"
+        />
       </>
     );
   }

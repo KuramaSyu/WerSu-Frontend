@@ -14,7 +14,7 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { useNavigate } from "react-router-dom";
-import { formatDistanceToNow } from "date-fns";
+import { CompactRelativeTime } from "../../components/CompactRelativeTime";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import { M1, M2, M3 } from "../../statics";
@@ -123,6 +123,8 @@ export interface RecentNoteRowProps {
   changed?: React.ReactNode;
   /** Overrides the note's `updated_at` for the time cell. */
   timestamp?: string | number | Date;
+  /** Hide the trailing time cell (e.g. lists that do not show timestamps). */
+  hideTime?: boolean;
   /** Hover-revealed action cell (e.g. draft dismiss). */
   action?: React.ReactNode;
   /** Reserve a leading hover-revealed action column. */
@@ -145,6 +147,7 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
   tagsById = {},
   changed,
   timestamp,
+  hideTime = false,
   action,
   showActionColumn = false,
   onDirectoryClick,
@@ -175,10 +178,22 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
   const hasUpdatedAt = updatedAt !== null && !Number.isNaN(updatedAt.getTime());
 
   // Drafts reserve an extra column for the hover action, which sits inside
-  // the title cell.
+  // the title cell. Hiding the time cell gives that column back to the title.
   const titleGridSize = showActionColumn
-    ? { xs: 9, sm: 8, md: 7, lg: 7, xl: 7 }
-    : { xs: 8, sm: 7, md: 6, lg: 6, xl: 6 };
+    ? {
+        xs: hideTime ? 10 : 9,
+        sm: hideTime ? 9 : 8,
+        md: hideTime ? 8 : 7,
+        lg: hideTime ? 8 : 7,
+        xl: hideTime ? 8 : 7,
+      }
+    : {
+        xs: hideTime ? 9 : 8,
+        sm: hideTime ? 8 : 7,
+        md: hideTime ? 7 : 6,
+        lg: hideTime ? 7 : 6,
+        xl: hideTime ? 7 : 6,
+      };
 
   // Hover popover showing the stripped content. Opening is debounced so
   // skimming across rows does not flash a card for every one.
@@ -333,24 +348,24 @@ export const RecentNoteRow: React.FC<RecentNoteRowProps> = ({
           >
             {changed}
           </Grid>
-          <Grid
-            size={1}
-            sx={{
-              display: "flex",
-              justifyContent: "flex-end",
-              minWidth: 0,
-            }}
-          >
-            {hasUpdatedAt && updatedAt && (
-              <Typography
-                variant="caption"
-                noWrap
-                sx={{ color: theme.palette.text.secondary }}
-              >
-                {formatDistanceToNow(updatedAt, { addSuffix: true })}
-              </Typography>
-            )}
-          </Grid>
+          {!hideTime && (
+            <Grid
+              size={1}
+              sx={{
+                display: "flex",
+                justifyContent: "flex-end",
+                minWidth: 0,
+              }}
+            >
+              {hasUpdatedAt && updatedAt && (
+                <CompactRelativeTime
+                  value={updatedAt}
+                  variant="caption"
+                  sx={{ color: theme.palette.text.secondary }}
+                />
+              )}
+            </Grid>
+          )}
         </Grid>
         <Popover
           open={anchorEl !== null}
@@ -508,14 +523,11 @@ export const RecentNoteCard: React.FC<RecentNoteCardProps> = ({
               {badge}
             </Stack>
           ) : (
-            <Typography
+            <CompactRelativeTime
+              value={note.updated_at}
               variant="caption"
               sx={{ color: theme.palette.text.secondary }}
-            >
-              {formatDistanceToNow(new Date(note.updated_at), {
-                addSuffix: true,
-              })}
-            </Typography>
+            />
           )}
         </CardContent>
       </Card>
@@ -551,6 +563,8 @@ export interface NoteListProps {
   changedById?: Record<string, React.ReactNode>;
   /** Timestamp override keyed by note id. */
   timestampById?: Record<string, string | number | Date>;
+  /** Hide the trailing time cell for every row. */
+  hideTime?: boolean;
   /** Hover action cell content keyed by note id. */
   actionById?: Record<string, React.ReactNode>;
   /** Reserve a leading hover-revealed action column. */
@@ -572,6 +586,7 @@ export const NoteList: React.FC<NoteListProps> = ({
   skeletonIds,
   changedById,
   timestampById,
+  hideTime = false,
   actionById,
   showActionColumn = false,
   onDirectoryClick,
@@ -604,6 +619,7 @@ export const NoteList: React.FC<NoteListProps> = ({
             tagsById={tagsById}
             changed={changedById?.[note.id]}
             timestamp={timestampById?.[note.id]}
+            hideTime={hideTime}
             action={actionById?.[note.id]}
             showActionColumn={showActionColumn}
             onDirectoryClick={onDirectoryClick}
