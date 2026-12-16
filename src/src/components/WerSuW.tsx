@@ -78,9 +78,9 @@ export const WerSuW: React.FC<WerSuWProps> = ({
         >
           <rect width="512" height="512" fill="#fff" />
           <g fill="#000">
-            <circle cx={COMMAS[0].x} cy="385" r="54" />
+            <circle cx={COMMAS[0].x} cy="385" r="60" />
             <g transform={MIRROR}>
-              <circle cx={COMMAS[0].x} cy="385" r="54" />
+              <circle cx={COMMAS[0].x} cy="385" r="60" />
             </g>
           </g>
         </mask>
