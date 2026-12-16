@@ -30,10 +30,9 @@ export interface RailSectionProps {
  * Flat section used by the left rails.
  *
  * The section owns no surface of its own: it sits directly on the rail
- * canvas. Only the header is painted (`background.paper`), which gives
- * the section a clear band without turning the whole block into a card.
- * The body stays transparent so list entries read against the normal rail
- * background, and the icons keep their primary tint.
+ * canvas. Neither the header nor the body paints a background, so section
+ * titles read directly against the normal rail background, and the icons
+ * keep their primary tint.
  */
 export const RailSection: React.FC<RailSectionProps> = ({
   title,
@@ -67,7 +66,6 @@ export const RailSection: React.FC<RailSectionProps> = ({
           cursor: collapsible ? "pointer" : "default",
           borderBottom: bodyVisible ? "1px solid" : 0,
           borderColor: "divider",
-          backgroundColor: "background.paper",
         }}
       >
         <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
