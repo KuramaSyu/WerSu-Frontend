@@ -152,7 +152,7 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                 const chip = (
                   <Chip
                     label={chipLabel}
-                    icon={<MenuBookOutlinedIcon />}
+                    icon={<MenuBookOutlinedIcon sx={{ color: "text.primary" }} />}
                     variant="outlined"
                     onClick={() => onNavigateToDirectory(parent.id)}
                     onDelete={
@@ -188,6 +188,7 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                         border: 1,
                         borderColor: "divider",
                         borderRadius: 1,
+                        color: "text.primary",
                       }}
                     >
                       <AddIcon fontSize="small" />
@@ -257,6 +258,7 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                           border: 1,
                           borderColor: "divider",
                           borderRadius: 1,
+                          color: "text.primary",
                         }}
                       >
                         <AddIcon fontSize="small" />

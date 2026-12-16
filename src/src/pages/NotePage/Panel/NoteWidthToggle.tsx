@@ -38,7 +38,11 @@ export const NoteWidthToggle: React.FC = () => {
 
   return (
     <Tooltip title={state.tooltip}>
-      <IconButton aria-label="Change editor width" onClick={cycleWidthMode}>
+      <IconButton
+        aria-label="Change editor width"
+        onClick={cycleWidthMode}
+        sx={{ color: "text.primary" }}
+      >
         <Icon />
       </IconButton>
     </Tooltip>

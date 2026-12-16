@@ -297,7 +297,10 @@ export const NoteActionsToolbarInner: React.FC = () => {
 
         {showShare && (
           <Tooltip title="Share">
-            <IconButton onClick={() => setShareDialogOpen(true)}>
+            <IconButton
+              onClick={() => setShareDialogOpen(true)}
+              sx={{ color: "text.primary" }}
+            >
               <ShareIcon />
             </IconButton>
           </Tooltip>
@@ -320,6 +323,7 @@ export const NoteActionsToolbarInner: React.FC = () => {
             aria-expanded={menuAnchor !== null}
             onClick={openMenu}
             disabled={deleteNote.isPending}
+            sx={{ color: "text.primary" }}
           >
             <MoreVertIcon />
           </IconButton>
