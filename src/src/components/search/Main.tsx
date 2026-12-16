@@ -3,11 +3,7 @@ import { useLocation } from "react-router-dom";
 import { Box, Fade, Grow, Portal, SwipeableDrawer, alpha } from "@mui/material";
 import { useThemeStore } from "../../zustand/useThemeStore";
 import { useSearchFilterStore } from "../../zustand/useSearchFilterStore";
-import {
-  M3,
-  MODAL_BACKDROP_BLUR,
-  MODAL_BACKDROP_COLOR,
-} from "../../statics";
+import { M3, MODAL_BACKDROP_BLUR, MODAL_BACKDROP_COLOR } from "../../statics";
 import SearchOverlayHeader from "./header/SearchOverlayHeader";
 import SearchOverlayToolbar from "./filter/SearchOverlayToolbar";
 import SearchResultsList from "./results/SearchResultsList";
@@ -230,38 +226,57 @@ const SearchResultsOverlayInner: React.FC<SearchResultsOverlayProps> = ({
           </Portal>
 
           <Portal>
-            <Grow
-              in={open}
-              timeout={theme.transitions.duration.short}
-              mountOnEnter
-              unmountOnExit
+            {/* Fixed full-viewport frame supplies an even margin around the
+                panel on all sides, while letting clicks pass through to the
+                backdrop. The panel itself stays content-sized up to the
+                available height. */}
+            <Box
+              sx={{
+                position: "fixed",
+                inset: 0,
+                zIndex: (t) => t.zIndex.modal,
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "flex-start",
+                p: M3,
+                boxSizing: "border-box",
+                pointerEvents: "none",
+              }}
             >
-              <Box
-                sx={{
-                  position: "fixed",
-                  top: "100px",
-                  left: "15%",
-                  right: "15%",
-                  maxHeight: "85%",
-                  backgroundColor: theme.palette.background.default,
-                  borderRadius: M3,
-                  boxShadow: theme.shadows[8],
-                  zIndex: (t) => t.zIndex.modal,
-                  border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 1.5,
-                  p: 2,
-                }}
+              <Grow
+                in={open}
+                timeout={theme.transitions.duration.short}
+                mountOnEnter
+                unmountOnExit
               >
-                <SearchOverlayHeader open={open} onClose={onClose} />
-                <SearchOverlayToolbar
-                  isInitialLoading={isInitialLoading}
-                  isFetchingNextPage={isFetchingNextPage}
-                />
-                <SearchResultsList />
-              </Box>
-            </Grow>
+                <Box
+                  sx={{
+                    width: "70%",
+                    boxSizing: "border-box",
+                    // Explicit viewport-based cap so the bottom margin holds
+                    // even if percentage max-height fails to resolve inside
+                    // the fixed flex frame.
+                    maxHeight: `calc(100vh - ${M3} - ${M3})`,
+                    pointerEvents: "auto",
+                    backgroundColor: theme.palette.background.default,
+                    borderRadius: M3,
+                    boxShadow: theme.shadows[8],
+                    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1.5,
+                    p: 2,
+                  }}
+                >
+                  <SearchOverlayHeader open={open} onClose={onClose} />
+                  <SearchOverlayToolbar
+                    isInitialLoading={isInitialLoading}
+                    isFetchingNextPage={isFetchingNextPage}
+                  />
+                  <SearchResultsList />
+                </Box>
+              </Grow>
+            </Box>
           </Portal>
         </>
       )}
