@@ -66,7 +66,7 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
   );
 
   // Drop score-bearing rows (those belong to the Frequently Used panel),
-  // then collapse repeated same-day events per target (e.g. several edits of note X).
+  // then collapse repeated activity per target (e.g. several edits/views of note X).
   const recentRows = useMemo<HistoryRowEntry[]>(
     () =>
       groupHistoryRowsByDay(

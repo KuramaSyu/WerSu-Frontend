@@ -187,25 +187,35 @@ describe("groupHistoryRowsByDay", () => {
     expect(rows[1]).toMatchObject({ note_id: "note-2", count: 1 });
   });
 
-  it("does not merge the same activity across calendar days", () => {
+  it("collapses repeated activity on the same note across days and actions", () => {
     const rows = groupHistoryRowsByDay([
-      {
-        note_id: "note-1",
-        action: "note_edited",
-        at: "2026-11-17T12:00:00Z",
-      },
       {
         note_id: "note-1",
         action: "note_edited",
         at: "2026-11-19T12:00:00Z",
       },
+      {
+        note_id: "note-1",
+        action: "note_viewed",
+        at: "2026-11-17T12:00:00Z",
+      },
+      {
+        note_id: "note-1",
+        action: "note_edited",
+        at: "2026-11-16T12:00:00Z",
+      },
     ]);
 
-    expect(rows).toHaveLength(2);
-    expect(rows.map((row) => row.count)).toEqual([1, 1]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      note_id: "note-1",
+      action: "note_edited",
+      at: "2026-11-19T12:00:00Z",
+      count: 3,
+    });
   });
 
-  it("keeps different actions and targets as separate rows", () => {
+  it("keeps different targets as separate rows", () => {
     const rows = groupHistoryRowsByDay([
       {
         note_id: "note-1",
@@ -224,7 +234,8 @@ describe("groupHistoryRowsByDay", () => {
       },
     ]);
 
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.note_id)).toEqual(["note-1", "note-2"]);
   });
 
   it("leaves undated rows ungrouped", () => {
