@@ -1,10 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import {
+  groupLastUsedRows,
   useFrequentlyUsedRows,
   useLastUsedRows,
 } from "./FrequentlyUsedFeatures";
 import type { HistoryRowEntry } from "../RecentActivity/HistoryRowFeatures";
-import { formatHistoryRowTimestamp } from "../RecentActivity/HistoryRowFeatures";
 import type { MostUsedAlgorithm } from "../../api/models/history";
 import { FeatureFlagName, useFeatureStore } from "../../zustand/FeatureStore";
 import {
@@ -43,7 +43,7 @@ export interface LastUsedPanelProps {
 }
 
 /** Generic panel that shows frequently used notes.
- *  Data fetching via useFrequentlyUsedRows; rows rendered by IconTitleSubtitleRow with title + description subtitle, no icon. */
+ *  Data fetching via useFrequentlyUsedRows; rows rendered by IconTitleSubtitleRow with title only, no icon. */
 export const FrequentlyUsedPanel: React.FC<FrequentlyUsedPanelProps> = ({
   title = "Frequently used",
   limit = 20,
@@ -87,7 +87,7 @@ export const FrequentlyUsedPanel: React.FC<FrequentlyUsedPanelProps> = ({
           >
             <IconTitleSubtitleRow
               title={e.title ?? ""}
-              subtitle={e.description ?? undefined}
+              bullet
               onClick={() => navigate(`/n/${e.note_id}`)}
               developerDebug={developerMode ? JSON.stringify(e) : undefined}
             />
@@ -108,6 +108,7 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
   // The hook over-fetches (twice the requested limit), pages through
   // duplicate-heavy ranges, dedupes by note_id, and trims to `limit`.
   const { rows, isLoading, hasError } = useLastUsedRows(limit, days);
+  const groups = groupLastUsedRows(rows);
 
   const navigate = useNavigate();
   const developerMode = useFeatureStore(
@@ -118,6 +119,7 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
     <HistoryListPanel
       title={title}
       rows={rows}
+      groups={groups}
       isLoading={isLoading}
       hasError={hasError}
       loadingText="Loading last used notes..."
@@ -141,7 +143,7 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
           >
             <IconTitleSubtitleRow
               title={e.title ?? ""}
-              subtitle={e.at ? formatHistoryRowTimestamp(e.at) : undefined}
+              bullet
               onClick={() => navigate(`/n/${e.note_id}`)}
               developerDebug={developerMode ? JSON.stringify(e) : undefined}
             />
