@@ -132,9 +132,6 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
   const ignoreBackgroundImage = useFeatureStore(
     (s) => s.flags[FeatureFlagName.IgnoreBackgroundImage],
   );
-  const flatLayout = useFeatureStore(
-    (s) => s.flags[FeatureFlagName.FlatLayout],
-  );
   const { noteEditorBackgroundBlurAmount } = useAppearanceSettings();
   const themeHasBackgroundImage =
     !ignoreBackgroundImage &&
@@ -149,12 +146,7 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
   // to the main surface (50% alpha). The backdrop copy is blurred image
   // + this uniform tint, which is the same composite the old
   // backdrop-filter sampled from the layers behind the card.
-  const backdropTint = alpha(
-    flatLayout
-      ? theme.palette.background.default
-      : theme.palette.background.paper,
-    0.5,
-  );
+  const backdropTint = alpha(theme.palette.background.paper, 0.5);
   // MUI's elevation variant paints a white overlay on Paper in dark mode.
   // The frosted layer sits on top of the Paper background, so that overlay
   // has to be reproduced explicitly here; otherwise the card loses its
@@ -381,9 +373,7 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
           // shell paper uses.
           backgroundColor: themeHasBackgroundImage
             ? "transparent"
-            : flatLayout
-              ? theme.palette.background.default
-              : theme.palette.background.paper,
+            : theme.palette.background.paper,
           borderRadius: 2,
           // On mobile the outer Paper has no padding so the editor fills
           // the screen; AppShell's safe-area padding still applies below.

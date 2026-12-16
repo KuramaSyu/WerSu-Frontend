@@ -2,7 +2,6 @@ import React from "react";
 import { Box, Skeleton, Stack } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useHasBackgroundImage } from "../../hooks/useHasBackgroundImage";
-import { FeatureFlagName, useFeatureStore } from "../../zustand/FeatureStore";
 
 export interface NoteEditorSkeletonProps {
   showSourceEditor?: boolean;
@@ -13,9 +12,6 @@ export const NoteEditorSkeleton: React.FC<NoteEditorSkeletonProps> = ({
 }) => {
   const theme = useTheme();
   const hasBackgroundImage = useHasBackgroundImage();
-  const flatLayout = useFeatureStore(
-    (s) => s.flags[FeatureFlagName.FlatLayout],
-  );
 
   return (
     // Transparent with an image: the AppShell wrapper provides the paper
@@ -34,9 +30,7 @@ export const NoteEditorSkeleton: React.FC<NoteEditorSkeletonProps> = ({
         minHeight: 500,
         backgroundColor: hasBackgroundImage
           ? "transparent"
-          : flatLayout
-            ? theme.palette.background.default
-            : theme.palette.background.paper,
+          : theme.palette.background.paper,
       }}
     >
       <Stack

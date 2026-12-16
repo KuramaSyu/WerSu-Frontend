@@ -1,5 +1,5 @@
 import { Paper, type PaperProps, type SxProps } from "@mui/material";
-import { alpha, useTheme, type Theme } from "@mui/material/styles";
+import { alpha, getOverlayAlpha, useTheme, type Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import { useHasBackgroundImage } from "../hooks/useHasBackgroundImage";
 
@@ -109,8 +109,19 @@ export const TranslucentPaper: React.FC<TranslucentPaperProps> = ({
       ? "transparent"
       : base;
   const cleanedSx = withoutBackgroundColor(sx);
+  // Without a background image TranslucentPaper is just an opaque surface,
+  // so match plain MUI Paper: in dark mode an elevation paints a white
+  // overlay on top of the base colour (`--Paper-overlay`). With a
+  // background image keep the existing flat translucent tint.
+  const fallbackOverlay =
+    !hasBackground &&
+    !transparentWithoutBackground &&
+    theme.palette.mode === "dark" &&
+    safeElevation > 0
+      ? `linear-gradient(${alpha("#fff", getOverlayAlpha(safeElevation))}, ${alpha("#fff", getOverlayAlpha(safeElevation))})`
+      : "none";
   const surfaceSx: SxProps<Theme> = {
-    backgroundImage: "none",
+    backgroundImage: fallbackOverlay,
     backgroundColor: tinted,
   };
 
