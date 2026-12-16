@@ -676,7 +676,6 @@ export const TableOfContentsPanel: React.FC = () => {
     return (
       <RailSection
         title="Table of Contents"
-        description="Jump to a heading in this note."
         icon={<TocIcon />}
         collapsible
         defaultExpanded
@@ -691,7 +690,6 @@ export const TableOfContentsPanel: React.FC = () => {
   return (
     <RailSection
       title="Table of Contents"
-      description="Jump to a heading in this note."
       icon={<TocIcon />}
       collapsible
       defaultExpanded
