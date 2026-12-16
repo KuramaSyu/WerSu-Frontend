@@ -185,6 +185,8 @@ export interface HistoryListPanelProps {
   title?: string | null;
   /** Vertical spacing multiplier between rows. Defaults to 1. */
   spacing?: number;
+  /** Render dividers between ungrouped rows. Defaults to true. */
+  dividers?: boolean;
 }
 
 /** Generic stacked-history panel. Optional title, three messaging states, stack of caller rows.
@@ -200,6 +202,7 @@ export const HistoryListPanel: React.FC<HistoryListPanelProps> = ({
   emptyText,
   title,
   spacing = 1,
+  dividers = true,
 }) => {
   const theme = useTheme();
 
@@ -261,7 +264,7 @@ export const HistoryListPanel: React.FC<HistoryListPanelProps> = ({
             ))}
         </Stack>
       ) : (
-        <Stack spacing={spacing} divider={<Divider flexItem />}>
+        <Stack spacing={spacing} divider={dividers ? <Divider flexItem /> : undefined}>
           {rows.map((row, index) => (
             <React.Fragment key={index}>{renderRow(row, index)}</React.Fragment>
           ))}

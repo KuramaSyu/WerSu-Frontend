@@ -70,6 +70,7 @@ export const HomeLeftPanel: React.FC = () => {
           title={null}
           target={{ type: "root" }}
           allUsers
+          dividers={false}
         />
       </RailSection>
     </UpperPanel>

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
+import { Box } from "@mui/material";
 import { useNavigate } from "react-router-dom";
-import { Chip } from "@mui/material";
 import {
   useHistoryRows,
   type HistoryRowEntry,
@@ -36,6 +36,8 @@ export interface RecentActivityPanelProps {
   days?: number;
   /** Include activity from all users instead of only the requesting actor. */
   allUsers?: boolean;
+  /** Render dividers between rows. Defaults to true. */
+  dividers?: boolean;
 }
 
 /** Generic panel that shows recent activity for a note/directory.
@@ -46,6 +48,7 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
   limit = 8,
   days = 30,
   allUsers = false,
+  dividers = true,
 }) => {
   const { rows, isLoading, hasError } = useHistoryRows(
     target,
@@ -91,6 +94,7 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
       loadingText="Loading activity..."
       errorText="Failed to load activity."
       emptyText="No recent activity."
+      dividers={dividers}
       renderRow={(entry) => {
         const e = entry as HistoryRowEntry;
         const meta = getHistoryRowMeta(e);
@@ -117,26 +121,32 @@ export const RecentActivityPanel: React.FC<RecentActivityPanelProps> = ({
             visibilityTarget={visibilityTarget}
           >
             <IconTitleSubtitleRow
-              icon={<Icon fontSize="small" color={meta.color} />}
+              icon={<Icon fontSize="small" />}
               title={formatHistoryRowTitle(e)}
-              titleAccessory={
-                updateCount > 1 ? (
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    label={`${updateCount} updates`}
+              subtitle={
+                e.at || updateCount > 1 ? (
+                  <Box
+                    component="span"
                     sx={{
-                      height: 18,
-                      "& .MuiChip-label": {
-                        px: 0.75,
-                        fontSize: "0.65rem",
-                        lineHeight: 1.4,
-                      },
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 0.75,
                     }}
-                  />
+                  >
+                    {e.at && <CompactRelativeTime value={e.at} />}
+                    {updateCount > 1 && (
+                      <>
+                        {e.at && (
+                          <Box component="span" aria-hidden>
+                            •
+                          </Box>
+                        )}
+                        <Box component="span">{updateCount} updates</Box>
+                      </>
+                    )}
+                  </Box>
                 ) : undefined
               }
-              subtitle={e.at ? <CompactRelativeTime value={e.at} /> : undefined}
               onClick={() => navigate(`/n/${e.note_id}`)}
               iconTooltip={meta.label}
               developerDebug={developerMode ? JSON.stringify(e) : undefined}
