@@ -18,6 +18,8 @@ import SpellcheckIcon from "@mui/icons-material/Spellcheck";
 import WidthNormalIcon from "@mui/icons-material/WidthNormal";
 import WidthWideIcon from "@mui/icons-material/WidthWide";
 import WidthFullIcon from "@mui/icons-material/WidthFull";
+import CodeIcon from "@mui/icons-material/Code";
+import ArticleIcon from "@mui/icons-material/Article";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { M3 } from "../../../statics";
@@ -31,7 +33,9 @@ import { useDeleteNote } from "../../../api/queries/useNoteQueries";
 import { useEditorSettings } from "../../../zustand/useEditorSettings";
 import { useThemeStore } from "../../../zustand/useThemeStore";
 import { useHeaderImageModalStore } from "../../../zustand/useHeaderImageModalStore";
+import { useEditorPreferences } from "../../../hooks/useEditorPreferences";
 import { usePublicRouteReady } from "../../../hooks/usePublicRouteReady";
+import { useSourceModeToggle } from "../useSourceModeToggle";
 import type { NoteWidthMode } from "../../../api/models/ViewConfig";
 import { getNoteActionVisibility } from "./noteActionVisibility";
 import { useNoteWidthMode } from "./useNoteWidthMode";
@@ -85,6 +89,9 @@ export const NoteActionsSpeedDial: React.FC<NoteActionsSpeedDialProps> = ({
     editMode,
   });
   const canEditHeader = editMode && !readOnly;
+  const { isRich, toggle: toggleSourceMode } = useSourceModeToggle();
+  const { data: editorPreferences } = useEditorPreferences();
+  const showSourceModeFab = editorPreferences.sourceModeFab;
   const { widthMode, cycleWidthMode } = useNoteWidthMode();
   const WidthIcon =
     WIDTH_MODE_ICONS[widthMode] ?? WidthNormalIcon;
@@ -145,7 +152,7 @@ export const NoteActionsSpeedDial: React.FC<NoteActionsSpeedDialProps> = ({
   };
 
   const actions: DialAction[] = [];
-  if (showSave) {
+  if (showSave && editMode) {
     actions.push({
       key: "save",
       label: saveLabel,
@@ -168,6 +175,14 @@ export const NoteActionsSpeedDial: React.FC<NoteActionsSpeedDialProps> = ({
     icon: <WidthIcon />,
     onClick: cycleWidthMode,
   });
+  if (!showSourceModeFab) {
+    actions.push({
+      key: "source-mode",
+      label: isRich ? "Source view" : "Rich editor",
+      icon: isRich ? <CodeIcon /> : <ArticleIcon />,
+      onClick: toggleSourceMode,
+    });
+  }
   if (canEditHeader) {
     actions.push({
       key: "header-image",
@@ -182,7 +197,7 @@ export const NoteActionsSpeedDial: React.FC<NoteActionsSpeedDialProps> = ({
     icon: <ContentCopyIcon />,
     onClick: () => void handleCopyMarkdown(),
   });
-  if (!isPublic && noteId) {
+  if (!isPublic && noteId && editMode) {
     actions.push({
       key: "spellcheck",
       label: "Spellcheck",
@@ -223,13 +238,33 @@ export const NoteActionsSpeedDial: React.FC<NoteActionsSpeedDialProps> = ({
           right: top ?? M3,
           zIndex: 3,
           "& .MuiSpeedDialAction-fab": {
+            backgroundColor: theme.elevate(
+              theme.palette.background.paper,
+              20,
+            ),
             color: theme.palette.text.primary,
+            boxShadow:
+              theme.palette.mode === "light" ? theme.shadows[20] : "none",
+            "&:hover": {
+              backgroundColor: theme.elevate(
+                theme.palette.background.paper,
+                20,
+              ),
+            },
           },
           "& .MuiSpeedDial-fab": {
-            backgroundColor: theme.palette.text.primary,
-            color: theme.palette.getContrastText(theme.palette.text.primary),
+            backgroundColor: theme.elevate(
+              theme.palette.background.paper,
+              20,
+            ),
+            color: theme.palette.text.primary,
+            boxShadow:
+              theme.palette.mode === "light" ? theme.shadows[20] : "none",
             "&:hover": {
-              backgroundColor: theme.palette.text.primary,
+              backgroundColor: theme.elevate(
+                theme.palette.background.paper,
+                20,
+              ),
             },
           },
         }}
