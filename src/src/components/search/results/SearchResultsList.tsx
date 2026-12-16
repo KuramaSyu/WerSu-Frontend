@@ -330,7 +330,12 @@ export const SearchResultsList: React.FC = () => {
           minHeight: 0,
           overflowY: "auto",
           position: "relative",
-          overflowX: "hidden",
+          // Do NOT use `overflowX: "hidden"` here: MUI's SwipeableDrawer
+          // skips scrollable elements whose computed overflow-x is
+          // "hidden" when deciding whether to yield to native scrolling.
+          // With it, the drawer captured touch moves and preventDefault'd
+          // them, making the results list unscrollable on mobile.
+          overflowX: "clip",
           // scrollbar stays hidden; the "back to top" FAB is the
           // scroll affordance instead
           scrollbarWidth: "none",

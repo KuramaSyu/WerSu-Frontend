@@ -128,28 +128,29 @@ export const SearchResultRow: React.FC<Props> = memo(
     );
 
     return (
-      <Box sx={{ display: "contents" }} onContextMenu={onContextMenu}>
+      <Box onContextMenu={onContextMenu}>
       <Paper
         data-search-index={index}
-        elevation={isSelected ? 1 : 0}
+        elevation={0}
         onMouseEnter={() => {
           if (hoverEnabled) onSelect(index);
         }}
         onClick={() => onActivate(result)}
         sx={{
-          border: "1px solid",
-          borderColor: theme.palette.divider,
+          border: "none",
           borderLeft: `3px solid ${alpha(
             accent,
-            isSelected ? 0.75 : 0.4,
+            isSelected ? 0.75 : 0.35,
           )}`,
-          backgroundColor: theme.palette.background.paper,
+          borderRadius: M2,
+          backgroundColor: isSelected
+            ? alpha(accent, 0.08)
+            : theme.palette.background.paper,
           cursor: "pointer",
           transition: theme.transitions.create(
-            ["background-color", "border-color", "transform"],
+            ["background-color", "border-color"],
             { duration: theme.transitions.duration.short },
           ),
-          transform: isSelected ? "translateX(6px)" : "none",
           display: "flex",
           flexDirection: "row",
           overflow: "hidden",
@@ -167,12 +168,8 @@ export const SearchResultRow: React.FC<Props> = memo(
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: alpha(accent, isSelected ? 0.08 : 0.04),
+              backgroundColor: alpha(accent, isSelected ? 0.1 : 0.05),
               color: theme.palette.text.secondary,
-              boxShadow: `inset -1px 0 0 ${alpha(
-                theme.palette.divider,
-                0.5,
-              )}`,
             }}
           >
             {result.get_type_icon()}
