@@ -4,7 +4,6 @@ import {
   IconButton,
   Menu,
   Tooltip,
-  alpha,
 } from "@mui/material";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -74,8 +73,7 @@ export const RailBottomDock: React.FC = () => {
         gap: M2,
         px: M2,
         py: 0.5,
-        borderTop: `1px solid ${theme.palette.divider}`,
-        backgroundColor: alpha(theme.palette.background.default, 1),
+        backgroundColor: "transparent",
         // Slightly tighter icon buttons so the whole row (avatar, save,
         // share, width, overflow + shelf) fits inside the narrowest
         // rail on one line.

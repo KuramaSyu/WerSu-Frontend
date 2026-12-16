@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Box, IconButton, Stack, Tooltip, alpha } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
@@ -23,6 +23,9 @@ import { RailBottomDock } from "./RailBottomDock";
  */
 const RAIL_INACTIVE_OPACITY = 0.55;
 
+/** Height of the top / bottom fade + blur strip on the scrolling content. */
+const RAIL_SCROLL_EDGE_FADE = "1rem";
+
 export interface LeftRailProps {
   /** Mounted left-rail content (whatever the current route put there). */
   children: ReactNode;
@@ -40,9 +43,9 @@ export interface LeftRailProps {
  * (which paints `background.default` to match the rail). This
  * component is just the column under it.
  *
- * The rail background is `background.default`; the rail's `Paper`
- * content (e.g. `UpperPanel`) is responsible for its own surface and
- * elevation.
+ * The rail background is `background.paper` at `RAIL_ELEVATION`; the
+ * rail's `Paper` content (e.g. `UpperPanel`) is responsible for its own
+ * surface and elevation.
  *
  * Width is driven entirely by the parent grid track (AppShell's
  * `grid-template-columns`); this component does not animate its own
@@ -56,6 +59,89 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
   const navigate = useNavigate();
 
   const isCollapsed = !leftPanelOpen;
+
+  // Track whether the scrolling content extends past either edge so the
+  // edge-blur overlays only appear where content is actually clipped.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [scrollEdges, setScrollEdges] = useState({
+    top: false,
+    bottom: false,
+  });
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    // The rail's panels often own their own scroll container (e.g.
+    // `UpperPanel` is height:100% with an inner overflow box), so the
+    // outer box may not be the element that actually scrolls. Track every
+    // scrollable element in the subtree and show an edge blur for each
+    // direction that is scrolled away from.
+    let candidates: HTMLElement[] = [];
+    const observed = new Set<Element>();
+
+    const update = () => {
+      let top = false;
+      let bottom = false;
+      for (const node of candidates) {
+        const maxScroll = node.scrollHeight - node.clientHeight;
+        if (maxScroll <= 1) continue;
+        if (node.scrollTop > 1) top = true;
+        if (node.scrollTop < maxScroll - 1) bottom = true;
+        if (top && bottom) break;
+      }
+      setScrollEdges((prev) =>
+        prev.top === top && prev.bottom === bottom ? prev : { top, bottom },
+      );
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      collect();
+      update();
+    });
+
+    const collect = () => {
+      const nodes: HTMLElement[] = [
+        el,
+        ...Array.from(el.querySelectorAll<HTMLElement>("*")),
+      ];
+      const next: HTMLElement[] = [];
+      for (const node of nodes) {
+        const overflowY = getComputedStyle(node).overflowY;
+        if (overflowY === "auto" || overflowY === "scroll") {
+          next.push(node);
+          if (!observed.has(node)) {
+            observed.add(node);
+            resizeObserver.observe(node);
+          }
+        }
+      }
+      candidates = next;
+    };
+
+    collect();
+    update();
+    resizeObserver.observe(el);
+
+    // Capture catches scroll events from nested scroll containers, which
+    // do not bubble.
+    el.addEventListener("scroll", update, { capture: true, passive: true });
+
+    const mutationObserver = new MutationObserver(() => {
+      collect();
+      update();
+    });
+    mutationObserver.observe(el, {
+      childList: true,
+      subtree: true,
+    });
+
+    return () => {
+      el.removeEventListener("scroll", update, { capture: true });
+      resizeObserver.disconnect();
+      mutationObserver.disconnect();
+    };
+  }, []);
 
   // Routes without a left panel render nothing at all. On mobile the
   // rail is out of the grid flow, so it would otherwise paint an empty
@@ -72,6 +158,18 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
     setLeftPanelOpen(!leftPanelOpen);
     setLeftPanelUserOverride(true);
   };
+
+  // Fade the scroll content itself to transparent at the clipped edges so
+  // the hard scroll cut disappears (the blurred strip alone blurs the
+  // pixels but the clipping line still reads as a hard edge).
+  const scrollMask =
+    scrollEdges.top && scrollEdges.bottom
+      ? `linear-gradient(to bottom, transparent 0, black ${RAIL_SCROLL_EDGE_FADE}, black calc(100% - ${RAIL_SCROLL_EDGE_FADE}), transparent 100%)`
+      : scrollEdges.top
+        ? `linear-gradient(to bottom, transparent 0, black ${RAIL_SCROLL_EDGE_FADE})`
+        : scrollEdges.bottom
+          ? `linear-gradient(to bottom, black 0, black calc(100% - ${RAIL_SCROLL_EDGE_FADE}), transparent 100%)`
+          : undefined;
 
   return (
     <>
@@ -113,11 +211,10 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
             flex: 1,
             display: "flex",
             flexDirection: "column",
-            backgroundColor: theme.palette.background.default,
+            backgroundColor: theme.palette.background.paper,
             overflow: "hidden",
             minWidth: 0,
             zIndex: 1,
-            borderRight: `1px solid ${theme.palette.divider}`,
           }}
         >
           {/* Every colour inside the rail is muted until the pointer is
@@ -257,25 +354,70 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
               sx={{
                 // On mobile keep the content mounted while closed so the
                 // drawer can animate in / out instead of popping.
+                position: "relative",
                 display: isMobile || !isCollapsed ? "flex" : "none",
                 flexDirection: "column",
                 flex: 1,
-                overflowY: "auto",
-                overflowX: "hidden",
                 minHeight: 0,
-                pb: M2,
-                scrollbarWidth: "thin",
-                scrollbarColor: `transparent transparent`,
-                "&:hover": {
-                  scrollbarColor: `${theme.elevate(
-                    theme.palette.background.paper,
-                    4,
-                  )} transparent`,
-                },
-                transition: theme.transitions.create(),
               }}
             >
-              {children}
+              <Box
+                ref={scrollRef}
+                sx={{
+                  flex: 1,
+                  minHeight: 0,
+                  overflowY: "auto",
+                  overflowX: "hidden",
+                  maskImage: scrollMask,
+                  WebkitMaskImage: scrollMask,
+                  scrollbarWidth: "thin",
+                  scrollbarColor: `transparent transparent`,
+                  "&:hover": {
+                    scrollbarColor: `${theme.elevate(
+                      theme.palette.background.paper,
+                      4,
+                    )} transparent`,
+                  },
+                  transition: theme.transitions.create(),
+                }}
+              >
+                {children}
+              </Box>
+
+              {/* Soft blur strips so content scrolling past the top / bottom
+                of the rail fades out instead of cutting off hard. The mask
+                must live on the same element as the backdrop-filter: an
+                ancestor with a mask creates a backdrop root and would hide
+                the blurred backdrop entirely. */}
+              {(["top", "bottom"] as const).map((edge) => (
+                <Box
+                  key={edge}
+                  aria-hidden
+                  sx={{
+                    pointerEvents: "none",
+                    position: "absolute",
+                    left: 0,
+                    right: 0,
+                    [edge]: 0,
+                    height: RAIL_SCROLL_EDGE_FADE,
+                    zIndex: 2,
+                    backdropFilter: "blur(16px)",
+                    WebkitBackdropFilter: "blur(16px)",
+                    maskImage:
+                      edge === "top"
+                        ? "linear-gradient(to bottom, black 0%, transparent 100%)"
+                        : "linear-gradient(to top, black 0%, transparent 100%)",
+                    WebkitMaskImage:
+                      edge === "top"
+                        ? "linear-gradient(to bottom, black 0%, transparent 100%)"
+                        : "linear-gradient(to top, black 0%, transparent 100%)",
+                    opacity: scrollEdges[edge] ? 1 : 0,
+                    transition: theme.transitions.create("opacity", {
+                      duration: theme.transitions.duration.shortest,
+                    }),
+                  }}
+                />
+              ))}
             </Box>
 
             {/* Fixed footer: page / editor actions (save, share, ...)
