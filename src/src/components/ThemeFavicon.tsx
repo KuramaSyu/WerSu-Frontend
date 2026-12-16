@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Hourglass } from "./Hourglass";
+import { WerSuW } from "./WerSuW";
 import { useThemeStore } from "../zustand/useThemeStore";
 
 const FAVICON_VIEWBOX = 512;
@@ -34,10 +34,10 @@ function updateTouchIcon(href: string): void {
 /**
  * Keeps the browser-tab / bookmark icon in sync with the active theme.
  *
- * The favicon is a serialised copy of the hourglass brand mark: the frame
- * is painted with the theme's primary colour and the sand inside it with
- * the theme's primary text colour. It has to be a data URI because an
- * external favicon cannot inherit the app's runtime theme.
+ * The favicon is a serialised copy of the W brand mark: the four
+ * rectangles are painted with the theme's primary colour and the two
+ * comma peaks with the theme's primary text colour. It has to be a data
+ * URI because an external favicon cannot inherit the app's runtime theme.
  *
  * The SVG is set immediately for the tab; a PNG raster of the same SVG
  * follows because browser bookmark stores are more reliable with bitmap
@@ -102,10 +102,10 @@ export const ThemeFavicon: React.FC = () => {
         height="64"
         viewBox={`0 0 ${FAVICON_VIEWBOX} ${FAVICON_VIEWBOX}`}
       >
-        <Hourglass
+        <WerSuW
           size={FAVICON_VIEWBOX}
-          outline={theme.palette.primary.main}
-          sand={theme.palette.text.primary}
+          letter={theme.palette.primary.main}
+          comma={theme.palette.text.primary}
           title={null}
         />
       </svg>

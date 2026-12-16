@@ -9,7 +9,7 @@ import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { M1, M2, MOBILE_DRAWER_WIDTH, RAIL_ELEVATION } from "../../statics";
 import { panelIconButtonSx, panelIconSvgSx } from "./panelIconStyles";
 import { SearchBar } from "../search/SearchBar";
-import { Hourglass } from "../Hourglass";
+import { WerSuW } from "../WerSuW";
 import { TranslucentPaper } from "../TranslucentPaper";
 import { PanelEdgeHandle } from "../Panels/PanelEdgeHandle";
 import { MobileDrawerBackdrop } from "../Panels/MobileDrawerBackdrop";
@@ -293,10 +293,10 @@ export const LeftRail: React.FC<LeftRailProps> = ({ children }) => {
                     ),
                   }}
                 >
-                  <Hourglass
+                  <WerSuW
                     size={34}
-                    outline={theme.palette.primary.main}
-                    sand={theme.palette.text.primary}
+                    letter={theme.palette.primary.main}
+                    comma={theme.palette.text.primary}
                     title={null}
                   />
                 </Box>

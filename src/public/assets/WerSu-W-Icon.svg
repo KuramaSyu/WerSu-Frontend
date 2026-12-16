@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>WerSu W</title>
+  <defs>
+    <mask id="wersu-w-cutout" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <g fill="#000">
+        <circle cx="179" cy="385" r="54"/>
+        <g transform="translate(512 0) scale(-1 1)">
+          <circle cx="179" cy="385" r="54"/>
+        </g>
+      </g>
+    </mask>
+  </defs>
+  <path fill="#fff" mask="url(#wersu-w-cutout)" d="M 49.04 115.64 Q 44.66 102.34 57.95 97.96 L 94.04 86.05 Q 107.33 81.67 111.72 94.96 L 198.96 359.37 Q 203.35 372.66 190.05 377.05 L 153.97 388.96 Q 140.67 393.34 136.28 380.05 Z M 250.31 119.58 Q 256.00 106.79 261.69 119.58 L 365.67 353.13 Q 371.37 365.92 358.58 371.61 L 307.42 394.39 Q 294.63 400.08 288.94 387.29 L 257.63 316.97 Q 256.00 313.32 254.37 316.97 L 223.06 387.29 Q 217.37 400.08 204.58 394.39 L 153.42 371.61 Q 140.63 365.92 146.33 353.13 Z M 375.72 380.05 Q 371.33 393.34 358.03 388.96 L 321.95 377.05 Q 308.65 372.66 313.04 359.37 L 400.28 94.96 Q 404.67 81.67 417.96 86.05 L 454.05 97.96 Q 467.34 102.34 462.96 115.64 Z"/>
+  <g fill="#fff" transform="translate(179 383) scale(1.2)">
+    <circle cx="0" cy="0" r="32"/>
+    <path d="M 16.2 9.8 C 17.4 35 4.2 53.2 -29.4 65.8 C -12.6 49 -3.4 32.2 -10.6 14 Z"/>
+  </g>
+  <g fill="#fff" transform="translate(333 383) scale(1.2)">
+    <circle cx="0" cy="0" r="32"/>
+    <path d="M 16.2 9.8 C 17.4 35 4.2 53.2 -29.4 65.8 C -12.6 49 -3.4 32.2 -10.6 14 Z"/>
+  </g>
+</svg>
