@@ -2,12 +2,19 @@ import { Box, Paper, Typography } from "@mui/material";
 import { useThemeStore } from "../zustand/useThemeStore";
 
 /**
- * Pill with a title capsule cut into a value-coloured outer pill.
+ * Pill with a title capsule cut into an elevated value surface.
  *
- * The outer container carries the value colour. The title capsule sits on
- * top of that background and overlaps the value side, so its rounded right
- * edge reads as a cut-out in the value rather than as a second pill beside
- * it. The value text then runs to the right edge on the outer background.
+ * The outer container is a paper surface at elevation 15. The title capsule
+ * sits on top at elevation 2 and overlaps the value side, so its rounded
+ * right edge reads as a cut-out in the value rather than as a second pill
+ * beside it. The value text then runs to the right edge on the outer surface.
+ *
+ * Elevation colours are resolved through `theme.elevate(..., level)` (the
+ * custom theme's blend of `background.paper` with MUI's elevation overlay
+ * curve, active in dark mode) and applied as solid backgrounds. Paper's own
+ * `--Paper-overlay` gradient is suppressed so the tint is not applied twice.
+ * Box shadows are applied in light mode only; dark mode relies solely on the
+ * elevated surface tint.
  *
  * Sizes map to MUI's `Typography` variants and trim padding proportionally:
  *   - `small` (default) -> caption title + body2 value, pill stays a single text-line tall
@@ -16,19 +23,14 @@ import { useThemeStore } from "../zustand/useThemeStore";
  *
  * Set `inline` to render the pill as an inline-flex span so it can sit inside
  * a sentence without breaking the paragraph into block-level rows.
- *
- * `color` selects the value background palette; it defaults to `secondary`.
- * Use `neutral` for a subdued background that does not compete with content.
  */
 export type TitleValuePillSize = "small" | "medium" | "large";
-export type TitleValuePillColor = "primary" | "secondary" | "neutral";
 
 export interface TitleValuePills {
   title: string;
   value: string;
   size?: TitleValuePillSize;
   inline?: boolean;
-  color?: TitleValuePillColor;
 }
 
 const TITLE_VARIANT_BY_SIZE: Record<
@@ -72,37 +74,34 @@ export const TitleValuePill: React.FC<TitleValuePills> = ({
   value,
   size = "small",
   inline = false,
-  color = "secondary",
 }) => {
   const { theme } = useThemeStore();
   const component = inline ? "span" : "div";
-  const valuePalette =
-    color === "primary"
-      ? theme.palette.primary
-      : color === "neutral"
-        ? {
-            main: theme.palette.action.selected,
-            contrastText: theme.palette.text.primary,
-          }
-        : theme.palette.secondary;
+  const paper = theme.palette.background.paper;
+  const valueBackground = theme.elevate(paper, 15);
+  const titleBackground = theme.elevate(paper, 2);
+  const shadowElevation = (level: number) =>
+    theme.palette.mode === "light" ? level : 0;
 
   return (
     <Paper
       component={component}
-      elevation={0}
+      elevation={shadowElevation(15)}
       sx={{
         display: inline ? "inline-flex" : "flex",
         verticalAlign: inline ? "middle" : undefined,
         alignItems: "stretch",
         borderRadius: 999,
         overflow: "hidden",
-        backgroundColor: valuePalette.main,
-        color: valuePalette.contrastText,
+        backgroundColor: valueBackground,
+        backgroundImage: "none",
+        color: theme.palette.text.primary,
         mx: inline ? 0.25 : 0,
       }}
     >
-      <Box
+      <Paper
         component={component}
+        elevation={shadowElevation(2)}
         sx={{
           position: "relative",
           zIndex: 1,
@@ -111,9 +110,8 @@ export const TitleValuePill: React.FC<TitleValuePills> = ({
           flexShrink: 0,
           px: TITLE_PX_BY_SIZE[size],
           borderRadius: 999,
-          border: 1,
-          borderColor: "divider",
-          backgroundColor: theme.palette.background.paper,
+          backgroundColor: titleBackground,
+          backgroundImage: "none",
           color: theme.palette.text.primary,
         }}
       >
@@ -123,7 +121,7 @@ export const TitleValuePill: React.FC<TitleValuePills> = ({
         >
           {title}
         </Typography>
-      </Box>
+      </Paper>
       <Box
         component={component}
         sx={{

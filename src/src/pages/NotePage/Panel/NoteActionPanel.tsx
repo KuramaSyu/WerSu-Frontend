@@ -279,7 +279,6 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                 <TitleValuePill
                   title="Words"
                   value={String(stats.words)}
-                  color="neutral"
                 />
               </span>
             </Tooltip>
@@ -288,7 +287,6 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                 <TitleValuePill
                   title="Letters"
                   value={String(stats.letters)}
-                  color="neutral"
                 />
               </span>
             </Tooltip>
@@ -297,7 +295,6 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                 <TitleValuePill
                   title="Rows"
                   value={String(stats.rows)}
-                  color="neutral"
                 />
               </span>
             </Tooltip>
@@ -306,7 +303,6 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                 <TitleValuePill
                   title="Sentences"
                   value={String(stats.sentences)}
-                  color="neutral"
                 />
               </span>
             </Tooltip>
@@ -315,7 +311,6 @@ export const NoteActionPanel: React.FC<NoteActionPanelProps> = ({
                 <TitleValuePill
                   title="Edited"
                   value={relativeEditedLabel}
-                  color="neutral"
                 />
               </span>
             </Tooltip>
