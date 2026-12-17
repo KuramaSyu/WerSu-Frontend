@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { IconButton, Tooltip, useTheme } from "@mui/material";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { RAIL_ELEVATION, TOP_BAR_ELEVATION } from "../../statics";
 
 export interface PanelEdgeHandleProps {
   /** Which edge of the panel the handle sits on. */
@@ -106,13 +107,26 @@ export const PanelEdgeHandle: React.FC<PanelEdgeHandleProps> = ({
           p: 0,
           borderRadius: "0.5rem",
           color: theme.palette.text.secondary,
-          backgroundColor: theme.palette.background.paper,
-          border: `1px solid ${theme.palette.divider}`,
-          boxShadow: theme.shadows[1],
-          transition: theme.transitions.create(["background-color", "color"]),
+          // Match the left rail's paper surface + elevation.
+          backgroundColor: theme.elevate(
+            theme.palette.background.paper,
+            RAIL_ELEVATION,
+          ),
+          boxShadow: theme.elevationShadow(RAIL_ELEVATION),
+          transition: theme.transitions.create([
+            "background-color",
+            "color",
+            "box-shadow",
+          ]),
           "&:hover": {
             color: theme.palette.text.primary,
-            backgroundColor: theme.palette.action.hover,
+            // Dark mode lifts via a lighter surface; light mode has no
+            // room to lighten paper, so the lift is shadow-only.
+            backgroundColor: theme.elevate(
+              theme.palette.background.paper,
+              TOP_BAR_ELEVATION,
+            ),
+            boxShadow: theme.elevationShadow(TOP_BAR_ELEVATION),
           },
         }}
       >
