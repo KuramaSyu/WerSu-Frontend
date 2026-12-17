@@ -89,7 +89,7 @@ export const SearchBar: React.FC = () => {
               textOverflow: "ellipsis",
             }}
           >
-            Search
+            Wer sucht, der findet
           </Typography>
         </Stack>
       </Button>
