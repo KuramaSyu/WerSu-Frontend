@@ -48,6 +48,31 @@ const LEGACY_README_SENTINELS = [
 
 const README_SENTINELS = [README_SENTINEL, ...LEGACY_README_SENTINELS];
 
+/**
+ * Returns true when a note looks like a directory README: its title is
+ * `README.md` or its content carries a README sentinel / version marker.
+ */
+export function isReadmeNote(
+  title: string | undefined,
+  content: string | undefined,
+): boolean {
+  return title?.trim() === README_NOTE_TITLE || hasReadmeSentinel(content);
+}
+
+/**
+ * Returns true when `content` contains a README sentinel (current or legacy)
+ * or the README structure version marker.
+ */
+export function hasReadmeSentinel(content: string | undefined): boolean {
+  if (!content) {
+    return false;
+  }
+  return (
+    firstSentinelIndex(content) !== -1 ||
+    README_VERSION_PATTERN.test(content)
+  );
+}
+
 /** Index of the first sentinel in `content`, or -1 when there is none. */
 const firstSentinelIndex = (content: string): number => {
   let index = -1;
@@ -157,6 +182,24 @@ export function extractReadmeBody(content: string | undefined): string {
   const sentinelIndex = firstSentinelIndex(content);
   if (sentinelIndex === -1) {
     return "";
+  }
+  return stripSentinels(content.slice(sentinelIndex));
+}
+
+/**
+ * Returns the user-authored body when `content` looks like a README (it
+ * contains a sentinel), or the trimmed content otherwise. Directory
+ * descriptions can end up holding a full README; use this to keep the
+ * auto-generated header and sentinel out of the UI while preserving plain
+ * descriptions unchanged.
+ */
+export function stripReadmeHeader(content: string | undefined): string {
+  if (!content) {
+    return "";
+  }
+  const sentinelIndex = firstSentinelIndex(content);
+  if (sentinelIndex === -1) {
+    return content.trim();
   }
   return stripSentinels(content.slice(sentinelIndex));
 }

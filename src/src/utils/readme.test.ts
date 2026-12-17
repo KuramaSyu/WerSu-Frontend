@@ -5,8 +5,11 @@ import {
   extractReadmeBody,
   getReadmePreview,
   getReadmeStructureVersion,
+  hasReadmeSentinel,
+  isReadmeNote,
   migrateReadme,
   serializeReadme,
+  stripReadmeHeader,
 } from "./readme";
 
 const LEGACY_SENTINEL =
@@ -245,6 +248,41 @@ describe("migrateReadme", () => {
     expect(migrateReadme(legacy, { name: "Old Book" })).toBe(
       ["# Old Book", "", README_SENTINEL, "", "Some prose"].join("\n"),
     );
+  });
+});
+
+describe("isReadmeNote", () => {
+  it("detects README notes by title or content shape", () => {
+    expect(isReadmeNote("README.md", "")).toBe(true);
+    expect(isReadmeNote("Some note", README_SENTINEL)).toBe(true);
+    expect(isReadmeNote("Some note", "Plain content")).toBe(false);
+    expect(isReadmeNote(undefined, undefined)).toBe(false);
+  });
+});
+
+describe("hasReadmeSentinel", () => {
+  it("detects current and legacy README content shapes", () => {
+    expect(hasReadmeSentinel(README_SENTINEL)).toBe(true);
+    expect(hasReadmeSentinel(LEGACY_SENTINEL)).toBe(true);
+    expect(hasReadmeSentinel("A plain note")).toBe(false);
+    expect(hasReadmeSentinel(undefined)).toBe(false);
+  });
+});
+
+describe("stripReadmeHeader", () => {
+  it("returns everything below the sentinel when content is a README", () => {
+    expect(
+      stripReadmeHeader(
+        ["# My Book", "", README_SENTINEL, "", "Some prose"].join("\n"),
+      ),
+    ).toBe("Some prose");
+  });
+
+  it("leaves plain descriptions unchanged", () => {
+    expect(stripReadmeHeader("A short description")).toBe(
+      "A short description",
+    );
+    expect(stripReadmeHeader(undefined)).toBe("");
   });
 });
 

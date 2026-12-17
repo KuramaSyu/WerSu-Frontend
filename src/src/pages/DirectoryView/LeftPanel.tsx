@@ -7,6 +7,7 @@ import { RailSection } from "../../components/Panels/RailSection";
 import { UpperPanel } from "../../components/Panels/UpperPanel";
 import { useDirectory } from "../../api/queries/useDirectoryQuery";
 import { InlineEditableDescription } from "../../components/DirectoryView/InlineEditableDescription/InlineEditableDescription";
+import { stripReadmeHeader } from "../../utils/readme";
 
 interface DirectoryLeftPanelProps {
   currentNode: HirarchyItem;
@@ -51,7 +52,7 @@ export const DirectoryLeftPanel: React.FC<DirectoryLeftPanelProps> = ({
         >
           <InlineEditableDescription
             directoryId={dir.id}
-            initialDescription={dir.description ?? ""}
+            initialDescription={stripReadmeHeader(dir.description)}
           />
         </RailSection>
       )}

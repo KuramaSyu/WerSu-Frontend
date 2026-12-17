@@ -5,6 +5,7 @@ import type { DirectoryReply } from "../../../api/models/directory";
 import { colorFromString } from "../../../utils/blendWithContrast";
 import { fuzzyMatch } from "../../../utils/fuzzySearch";
 import { directoryLabel, directoryPathString } from "./directoryPath";
+import { stripReadmeHeader } from "../../../utils/readme";
 import {
   directoryKindOf,
   directoryTerms,
@@ -143,7 +144,7 @@ export class DirectorySearchResult implements SearchResult {
   }
 
   get_content(): SearchResultContent {
-    const description = this.directory.description?.trim();
+    const description = stripReadmeHeader(this.directory.description);
     if (description) return description;
     return (
       <Typography variant="body2" color="text.secondary">

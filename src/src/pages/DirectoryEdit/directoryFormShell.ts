@@ -8,6 +8,7 @@ import {
   type UseParentIdsResult,
 } from "./directoryFormShared";
 import { useShelves } from "../../api/queries/shelfQueries";
+import { stripReadmeHeader } from "../../utils/readme";
 
 export interface UseDirectoryFormShellOptions {
   /**
@@ -98,7 +99,7 @@ export function useDirectoryFormShell(
     initial?.display_name ?? initial?.name ?? initial?.slug ?? "",
   );
   const [description, setDescription] = useState<string>(
-    initial?.description ?? "",
+    stripReadmeHeader(initial?.description),
   );
   const [imageUrl, setImageUrl] = useState<string>(initial?.image_url ?? "");
   const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
@@ -131,7 +132,7 @@ export function useDirectoryFormShell(
       return;
     }
     setName(initial.display_name ?? initial.name ?? initial.slug ?? "");
-    setDescription(initial.description ?? "");
+    setDescription(stripReadmeHeader(initial.description));
     setImageUrl(initial.image_url ?? "");
     setHydratedFor(initial);
   }, [initial, hydratedFor]);

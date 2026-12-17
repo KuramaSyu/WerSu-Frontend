@@ -16,6 +16,7 @@ import type { DirectoryReply } from "../../../api/models/directory";
 import type { Note } from "../../../api/models/search";
 import type { GraphLink, GraphNode } from "../../../utils/fileGraphUtils";
 import { useThemeStore } from "../../../zustand/useThemeStore";
+import { stripReadmeHeader } from "../../../utils/readme";
 
 /**
  * Props for `GraphDetailsPanel`.
@@ -270,7 +271,9 @@ function DirectorySummary(props: {
         Directory ID: {node.id}
       </Typography>
       {directory?.description && (
-        <Typography variant="body2">{directory.description}</Typography>
+        <Typography variant="body2">
+          {stripReadmeHeader(directory.description)}
+        </Typography>
       )}
       <LinkActions
         node={node}

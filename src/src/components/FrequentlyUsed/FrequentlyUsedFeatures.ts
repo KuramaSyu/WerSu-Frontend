@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { HistoryFilter } from "../../api/models/history";
+import type { ActivityReply, HistoryFilter } from "../../api/models/history";
 import {
   useLastUsedActivity,
   useMostUsedActivity,
@@ -10,6 +10,7 @@ import {
   type HistoryState,
 } from "../RecentActivity/HistoryRowFeatures";
 import { crumble } from "../../utils/stringCrumbler";
+import { isReadmeNote } from "../../utils/readme";
 import { markdownPreview } from "../../utils/markdownPreview";
 import { NoteVisibilityScope } from "../../api/models/noteVisibility";
 import {
@@ -19,6 +20,22 @@ import {
 
 /** Cap on the description preview rendered per frequently-used row. */
 const FREQUENTLY_USED_DESCRIPTION_CAP = 120;
+
+/** Checks the raw activity metadata for the README title or content shape. */
+const isReadmeActivityRow = (row: ActivityReply): boolean => {
+  try {
+    const parsed = JSON.parse(row.metadata_json ?? "{}") as {
+      note_name?: string;
+      note_title?: string;
+      title?: string;
+      note_content?: string;
+    };
+    const title = parsed.note_name ?? parsed.note_title ?? parsed.title;
+    return isReadmeNote(title, parsed.note_content);
+  } catch {
+    return false;
+  }
+};
 
 /** Filter knobs accepted by `useFrequentlyUsedRows`. */
 export interface FrequentlyUsedRowsOptions {
@@ -71,6 +88,7 @@ export function useFrequentlyUsedRows(
   const rows: HistoryRowEntry[] = (result.data ?? [])
     .filter(
       (r) =>
+        !isReadmeNote(r.title, r.stripped_content) &&
         !ruleHiddenForScope(
           hiddenNotes,
           r.note_id,
@@ -120,6 +138,7 @@ export function useLastUsedRows(
   const rawRows: HistoryRowEntry[] = (result.data ?? [])
     .filter(
       (row) =>
+        !isReadmeActivityRow(row) &&
         !ruleHiddenForScope(
           hiddenNotes,
           row.note_id,
