@@ -104,9 +104,9 @@ export const DEFAULT_FREQUENTLY_USED_ALGORITHM: MostUsedAlgorithm =
   "MOST_USED_ALGORITHM_LOG_COUNT";
 export const DEFAULT_FREQUENTLY_USED_COUNTING: FrequentlyUsedCounting =
   "backend_default";
-export const DEFAULT_FREQUENTLY_USED_RAIL_LIMIT = 8;
+export const DEFAULT_FREQUENTLY_USED_RAIL_LIMIT = 12;
 export const DEFAULT_LAST_USED_DAYS = 30;
-export const DEFAULT_LAST_USED_RAIL_LIMIT = 3;
+export const DEFAULT_LAST_USED_RAIL_LIMIT = 8;
 
 /** Bounds for the rail entry-count sliders. */
 export const MIN_RAIL_LIMIT = 3;

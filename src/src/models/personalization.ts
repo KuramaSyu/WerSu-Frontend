@@ -62,9 +62,9 @@ export function defaultPersonalizationData(): PersonalizationData {
     frequentlyUsedDays: null,
     frequentlyUsedAlgorithm: "MOST_USED_ALGORITHM_LOG_COUNT",
     frequentlyUsedCounting: "backend_default",
-    frequentlyUsedRailLimit: 8,
+    frequentlyUsedRailLimit: 12,
     lastUsedDays: 30,
-    lastUsedRailLimit: 3,
+    lastUsedRailLimit: 8,
   };
 }
 
