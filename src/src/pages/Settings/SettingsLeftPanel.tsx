@@ -23,9 +23,9 @@ import { UpperPanel } from "../../components/Panels/UpperPanel";
  * this matches how other routed pages (Home, DirectoryView, etc.)
  * share layout state.
  *
- * The rail deliberately paints `background.default` so it reads as part
- * of the canvas. Hierarchy comes from the header type scale, the active
- * row's accent bar, and the icon/label treatment instead of a card
+ * The rail deliberately leaves its background transparent so it reads as
+ * part of the canvas. Hierarchy comes from the header type scale, the
+ * active row's accent bar, and the icon/label treatment instead of a card
  * surface.
  */
 export const SettingsLeftPanel: React.FC = () => {
@@ -46,7 +46,6 @@ export const SettingsLeftPanel: React.FC = () => {
         component="nav"
         aria-label="Settings categories"
         sx={{
-          backgroundColor: "background.default",
           borderRadius: 2,
           overflow: "hidden",
         }}
