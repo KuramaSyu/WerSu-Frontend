@@ -13,8 +13,9 @@ import { useThemeStore } from "../zustand/useThemeStore";
  * custom theme's blend of `background.paper` with MUI's elevation overlay
  * curve, active in dark mode) and applied as solid backgrounds. Paper's own
  * `--Paper-overlay` gradient is suppressed so the tint is not applied twice.
- * Box shadows are applied in light mode only; dark mode relies solely on the
- * elevated surface tint.
+ * Box shadows come from `theme.elevationShadow(...)`, which returns a shadow
+ * in light mode and `"none"` in dark mode (dark mode relies solely on the
+ * elevated surface tint).
  *
  * Sizes map to MUI's `Typography` variants and trim padding proportionally:
  *   - `small` (default) -> caption title + body2 value, pill stays a single text-line tall
@@ -78,30 +79,26 @@ export const TitleValuePill: React.FC<TitleValuePills> = ({
   const { theme } = useThemeStore();
   const component = inline ? "span" : "div";
   const paper = theme.palette.background.paper;
-  const valueBackground = theme.elevate(paper, 15);
-  const titleBackground = theme.elevate(paper, 2);
-  const shadowElevation = (level: number) =>
-    theme.palette.mode === "light" ? level : 0;
 
   return (
     <Paper
       component={component}
-      elevation={shadowElevation(15)}
+      elevation={0}
       sx={{
         display: inline ? "inline-flex" : "flex",
         verticalAlign: inline ? "middle" : undefined,
         alignItems: "stretch",
         borderRadius: 999,
         overflow: "hidden",
-        backgroundColor: valueBackground,
-        backgroundImage: "none",
+        backgroundColor: theme.elevate(paper, 15),
+        boxShadow: theme.elevationShadow(15),
         color: theme.palette.text.primary,
         mx: inline ? 0.25 : 0,
       }}
     >
       <Paper
         component={component}
-        elevation={shadowElevation(2)}
+        elevation={0}
         sx={{
           position: "relative",
           zIndex: 1,
@@ -110,8 +107,8 @@ export const TitleValuePill: React.FC<TitleValuePills> = ({
           flexShrink: 0,
           px: TITLE_PX_BY_SIZE[size],
           borderRadius: 999,
-          backgroundColor: titleBackground,
-          backgroundImage: "none",
+          backgroundColor: theme.elevate(paper, 2),
+          boxShadow: theme.elevationShadow(2),
           color: theme.palette.text.primary,
         }}
       >

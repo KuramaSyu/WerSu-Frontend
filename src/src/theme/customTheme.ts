@@ -112,6 +112,13 @@ declare module "@mui/material/styles" {
     /** Apply MUI-style elevation overlay; direction follows palette mode. */
     elevate(color: ColorInput, level: number): string;
 
+    /**
+     * Box shadow for an elevation level. Shadows are light-mode only;
+     * dark mode lifts surfaces via the `elevate` tint instead, so this
+     * returns `"none"` there.
+     */
+    elevationShadow(level: number): string;
+
     /** Update transitions.duration.complex and refresh derived snippets. */
     setComplexDuration(durationMs: number): void;
     /** Multiply all transition durations in-place. */
@@ -614,6 +621,7 @@ export class CustomThemeImpl implements CustomTheme {
     this.changeSaturation = this.changeSaturation.bind(this);
     this.setSaturation = this.setSaturation.bind(this);
     this.elevate = this.elevate.bind(this);
+    this.elevationShadow = this.elevationShadow.bind(this);
     this.setComplexDuration = this.setComplexDuration.bind(this);
     this.setDurationMultiplier = this.setDurationMultiplier.bind(this);
     this.setTransitionDurations = this.setTransitionDurations.bind(this);
@@ -702,6 +710,12 @@ export class CustomThemeImpl implements CustomTheme {
     // relies on box-shadow alone); reuse getOverlayAlpha's curve.
     if (this.palette.mode !== "dark") return resolved;
     return blendWithAlpha(resolved, "#ffffff", getOverlayAlpha(level));
+  }
+
+  elevationShadow(level: number): string {
+    return this.palette.mode === "light"
+      ? (this.shadows[level] ?? "none")
+      : "none";
   }
 
   setComplexDuration(durationMs: number): void {
