@@ -22,7 +22,7 @@ import CodeIcon from "@mui/icons-material/Code";
 import ArticleIcon from "@mui/icons-material/Article";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { M3 } from "../../../statics";
+import { M2, M3 } from "../../../statics";
 import { useActiveNoteStore } from "../../../zustand/editorStore";
 import useInfoStore, {
   SnackbarUpdateImpl,
@@ -32,6 +32,7 @@ import { useViewConfig } from "../../../zustand/useViewConfig";
 import { useDeleteNote } from "../../../api/queries/useNoteQueries";
 import { useEditorSettings } from "../../../zustand/useEditorSettings";
 import { useThemeStore } from "../../../zustand/useThemeStore";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { useHeaderImageModalStore } from "../../../zustand/useHeaderImageModalStore";
 import { useEditorPreferences } from "../../../hooks/useEditorPreferences";
 import { usePublicRouteReady } from "../../../hooks/usePublicRouteReady";
@@ -104,6 +105,7 @@ export const NoteActionsSpeedDial: React.FC<NoteActionsSpeedDialProps> = ({
   const deleteNote = useDeleteNote();
   const setMessage = useInfoStore((s) => s.setMessage);
   const { theme } = useThemeStore();
+  const { isMobile } = useBreakpoint();
 
   const saveLabel =
     saveStatus === "saving"
@@ -234,8 +236,8 @@ export const NoteActionsSpeedDial: React.FC<NoteActionsSpeedDialProps> = ({
         }
         sx={{
           position: "absolute",
-          top: top ?? M3,
-          right: top ?? M3,
+          top: isMobile ? M2 : (top ?? M3),
+          right: isMobile ? M2 : (top ?? M3),
           zIndex: 3,
           "& .MuiSpeedDialAction-fab": {
             backgroundColor: theme.elevate(

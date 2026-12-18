@@ -508,7 +508,7 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
               mode. Read-only shares stay non-editable even there. The
               right padding keeps the title (and banner action) clear of
               the speed dial pinned to the editor's top-right corner. */}
-          <Box sx={{ pr: 6 }}>
+          <Box sx={{ pr: 6, pl: forceFullWidth ? M2 : 0 }}>
             {headerImageUrl ? (
               <Box
                 sx={{
