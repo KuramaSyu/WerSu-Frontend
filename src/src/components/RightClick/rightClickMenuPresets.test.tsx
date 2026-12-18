@@ -319,6 +319,48 @@ describe("section reference rows", () => {
       instance.destroy();
     }
   });
+
+  it("uses the referenced note and embedded doc for embedded content", () => {
+    const outer = makeRealEditor();
+    const embedded = new Editor({
+      extensions: [StarterKit],
+      content: "<p>Intro</p><h2>Embedded heading</h2><p>Body</p>",
+    });
+    try {
+      useActiveNoteStore.setState({ noteId: "note-1" });
+      outer.commands.setTextSelection(1);
+      const rows = buildSectionReferenceRows(outer, null, {
+        noteId: "note-2",
+        doc: embedded.state.doc,
+        pos: embedded.state.doc.content.size - 1,
+      });
+
+      expect(rows[0].disabled).toBe(false);
+      rows[0].handler?.(undefined);
+      expect(copyToClipboard).toHaveBeenCalledWith(
+        "{{@note-2#embedded-heading}}",
+      );
+    } finally {
+      outer.destroy();
+      embedded.destroy();
+    }
+  });
+
+  it("keeps the existing section when copying a reference chip", () => {
+    const instance = makeRealEditor();
+    try {
+      useActiveNoteStore.setState({ noteId: "note-1" });
+      const rows = buildSectionReferenceRows(instance, null, {
+        noteId: "note-2",
+        section: "details",
+      });
+
+      rows[0].handler?.(undefined);
+      expect(copyToClipboard).toHaveBeenCalledWith("{{@note-2#details}}");
+    } finally {
+      instance.destroy();
+    }
+  });
 });
 
 describe("buildInsertSubmenu", () => {

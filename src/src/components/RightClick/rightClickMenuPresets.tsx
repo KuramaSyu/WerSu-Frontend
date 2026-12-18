@@ -36,6 +36,8 @@ import { useEditorMenuStore } from "../../zustand/editorMenuStore";
 import { copyToClipboard } from "../../zustand/InfoStore";
 import { useActiveNoteStore } from "../../zustand/editorStore";
 import { buildSectionReferenceToken } from "../../utils/sectionReference";
+import { formatNoteReferenceToken } from "../../utils/noteReferences";
+import type { NoteReferenceMenuSource } from "../Editor/noteReferenceContextMenu";
 import { copyEditorNode } from "./editorClipboard";
 import {
   documentPosAtCoords,
@@ -87,11 +89,17 @@ export function buildEditorMenuRequest(
   editMode: boolean,
   position: MenuPosition,
   target?: EditorContextTarget | null,
+  referenceSource?: NoteReferenceMenuSource | null,
 ): RightClickMenuRequest {
   // Available in both modes: the token points at the heading section the
   // user is in (or the whole note when the hit is before the first
-  // heading).
-  const sectionRows = buildSectionReferenceRows(editor, target);
+  // heading). Inside embedded note-reference content, use the referenced
+  // note instead of the active one.
+  const sectionRows = buildSectionReferenceRows(
+    editor,
+    target,
+    referenceSource,
+  );
 
   if (!editMode) {
     // Read mode has no editing actions, but a right-click on a table
@@ -183,6 +191,7 @@ export function buildEditorMenuRequest(
 export function buildSectionReferenceRows(
   editor: Editor,
   target?: EditorContextTarget | null,
+  referenceSource?: NoteReferenceMenuSource | null,
 ): RightClickMenuRow[] {
   const noteId = useActiveNoteStore.getState().noteId?.trim() ?? "";
   const state = editor.state;
@@ -192,8 +201,22 @@ export function buildSectionReferenceRows(
     selection && selection.from !== selection.to
       ? selection.from
       : (target?.hitPos ?? selection?.from ?? 0);
-  const token =
-    noteId && doc ? buildSectionReferenceToken(noteId, doc, pos) : "";
+
+  const sourceNoteId = referenceSource?.noteId.trim() ?? "";
+  let token = "";
+  if (sourceNoteId) {
+    if (referenceSource?.section !== undefined) {
+      token = formatNoteReferenceToken(sourceNoteId, referenceSource.section);
+    } else if (referenceSource?.doc) {
+      token = buildSectionReferenceToken(
+        sourceNoteId,
+        referenceSource.doc,
+        referenceSource.pos ?? 0,
+      );
+    }
+  } else if (noteId && doc) {
+    token = buildSectionReferenceToken(noteId, doc, pos);
+  }
 
   return [
     {

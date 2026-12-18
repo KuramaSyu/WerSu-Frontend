@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -28,6 +28,7 @@ import {
   useReferenceTargetNote,
 } from "../../../api/queries/useNoteQueries";
 import { UserError } from "../../../api/models/UserError";
+import { registerNoteReferenceMenuResolver } from "../noteReferenceContextMenu";
 import {
   buildNoteReferenceHref,
   extractNoteSections,
@@ -60,8 +61,20 @@ export function NoteReferenceNodeView({
   const [open, setOpen] = useState(false);
   const [draftNoteId, setDraftNoteId] = useState(rawNoteId);
   const [draftSection, setDraftSection] = useState(rawSection);
+  const wrapperRef = useRef<HTMLSpanElement | null>(null);
 
   const canEdit = editor.isEditable;
+
+  // Right-clicking the chip / wrapper copies a reference to this target
+  // note (embedded content registers a more specific resolver below).
+  useEffect(() => {
+    const element = wrapperRef.current;
+    if (!element) return;
+    return registerNoteReferenceMenuResolver(element, () => ({
+      noteId: rawNoteId,
+      section: rawSection,
+    }));
+  }, [rawNoteId, rawSection]);
 
   // The primary note owns the backend-resolved references. Prefer that
   // payload; only fetch the target when it is absent/empty or when the
@@ -314,7 +327,10 @@ export function NoteReferenceNodeView({
       }}
       data-testid="note-reference-content"
     >
-      <NoteReferenceContent markdown={resolvedContent} />
+      <NoteReferenceContent
+        markdown={resolvedContent}
+        noteId={activeNoteId}
+      />
     </Box>
   ) : canEdit ? (
     <Typography variant="body2" color="textSecondary">
@@ -334,32 +350,43 @@ export function NoteReferenceNodeView({
         maxWidth: "100%",
       }}
     >
-      {canEdit && (
-        <Tooltip title={`Note reference ${token} - click to inspect`}>
-          <Chip
-            component="span"
-            size="small"
-            icon={<IconLink size={14} />}
-            label={label}
-            onClick={openModal}
-            data-testid="note-reference-chip"
-            sx={{
-              alignSelf: "flex-start",
-              mb: 0.5,
-              mx: 0.25,
-              verticalAlign: "baseline",
-              cursor: "pointer",
-              border: 1,
-              borderColor: selected ? "primary.main" : "divider",
-              backgroundColor: "action.hover",
-              "& .MuiChip-icon": { color: "primary.main" },
-              "& .MuiChip-label": { fontFamily: "monospace" },
-            }}
-          />
-        </Tooltip>
-      )}
+      <Box
+        ref={wrapperRef}
+        component="span"
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          verticalAlign: "top",
+          maxWidth: "100%",
+        }}
+      >
+        {canEdit && (
+          <Tooltip title={`Note reference ${token} - click to inspect`}>
+            <Chip
+              component="span"
+              size="small"
+              icon={<IconLink size={14} />}
+              label={label}
+              onClick={openModal}
+              data-testid="note-reference-chip"
+              sx={{
+                alignSelf: "flex-start",
+                mb: 0.5,
+                mx: 0.25,
+                verticalAlign: "baseline",
+                cursor: "pointer",
+                border: 1,
+                borderColor: selected ? "primary.main" : "divider",
+                backgroundColor: "action.hover",
+                "& .MuiChip-icon": { color: "primary.main" },
+                "& .MuiChip-label": { fontFamily: "monospace" },
+              }}
+            />
+          </Tooltip>
+        )}
 
-      {resolvedBody}
+        {resolvedBody}
+      </Box>
 
       <Modal
         open={open}

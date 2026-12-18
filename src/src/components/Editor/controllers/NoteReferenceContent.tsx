@@ -25,6 +25,7 @@ import { TableWithControls } from "../TableControlls/TableControlls";
 import { UploadAttachmentNode } from "../ImagePasteExtension";
 import { NoteReference } from "../NoteReference";
 import { lowlight } from "../lowlight";
+import { registerNoteReferenceMenuResolver } from "../noteReferenceContextMenu";
 
 /**
  * Read-only rich rendering of a referenced note's markdown.
@@ -42,7 +43,14 @@ import { lowlight } from "../lowlight";
  * outer editor rewrites the browser selection to an atom selection,
  * which is what made the linked text impossible to select.
  */
-export function NoteReferenceContent({ markdown }: { markdown: string }) {
+export function NoteReferenceContent({
+  markdown,
+  noteId,
+}: {
+  markdown: string;
+  /** Target note id; lets the context menu copy references to this note. */
+  noteId?: string;
+}) {
   const contentRef = useRef<HTMLDivElement | null>(null);
   const lastMarkdownRef = useRef<string | null>(markdown);
 
@@ -114,6 +122,25 @@ export function NoteReferenceContent({ markdown }: { markdown: string }) {
     lastMarkdownRef.current = markdown;
     editor.commands.setContent(markdown, { contentType: "markdown" });
   }, [editor, markdown]);
+
+  // Let the right-click menu resolve section references against this
+  // embedded note's document instead of the active (outer) note.
+  useEffect(() => {
+    const element = contentRef.current;
+    if (!element || !noteId) return;
+    return registerNoteReferenceMenuResolver(element, (event) => {
+      if (!editor || editor.isDestroyed) return null;
+      const hit = editor.view.posAtCoords({
+        left: event.clientX,
+        top: event.clientY,
+      });
+      return {
+        noteId,
+        doc: editor.state.doc,
+        pos: hit?.pos ?? 0,
+      };
+    });
+  }, [editor, noteId]);
 
   // Isolate the linked content from the surrounding ProseMirror view.
   //

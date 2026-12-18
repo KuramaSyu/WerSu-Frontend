@@ -19,6 +19,7 @@ import {
   setEditorContextHighlight,
 } from "../Editor/editorContextHighlight";
 import { buildEditorMenuRequest } from "./rightClickMenuPresets";
+import { resolveNoteReferenceMenuSource } from "../Editor/noteReferenceContextMenu";
 
 /** Opens the menu for a DOM contextmenu event. Receives no editor: the ref owns it. */
 export type EditorContextMenuOpener = (event: MouseEvent) => void;
@@ -72,8 +73,15 @@ export const EditorRightClickMenu: React.FC<EditorRightClickMenuProps> = ({
           clearEditorContextHighlight(editor);
         }
 
+        const referenceSource = resolveNoteReferenceMenuSource(event);
         useRightClickMenuStore.getState().openMenu(
-          buildEditorMenuRequest(editor, editMode, coords, target),
+          buildEditorMenuRequest(
+            editor,
+            editMode,
+            coords,
+            target,
+            referenceSource,
+          ),
         );
       };
 
