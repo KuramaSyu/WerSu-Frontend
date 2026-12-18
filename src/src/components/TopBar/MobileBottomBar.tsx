@@ -99,6 +99,20 @@ const iconButtonSx = {
  */
 export const MobileBottomBar: React.FC = () => {
   const { theme } = useThemeStore();
+  // The theme's `MuiPaper` / `MuiButtonBase` overrides declare their own
+  // `&:hover` transition (colours, transform, radius). On touch devices
+  // the tap that hides/shows the bar leaves a sticky `:hover` on it, and
+  // that rule's higher specificity replaces the show/hide transition --
+  // so `opacity` snaps and the bar appears to jump. Repeat the show/hide
+  // transition under `&:hover` (the `sx` rule is emitted after the theme
+  // override) so the motion survives the hover state on both elements.
+  const showHideTransition = theme.transitions.create(
+    ["transform", "opacity"],
+    {
+      duration: theme.transitions.duration.standard,
+      easing: theme.transitions.easing.easeInOut,
+    },
+  );
   // Match the main shell surface: with FlatLayout the canvas is
   // `background.default`, so the bar should use the same tone instead
   // of a contrasting paper block floating above the page.
@@ -247,10 +261,8 @@ export const MobileBottomBar: React.FC = () => {
           transform: showBottomBar ? "translateY(0)" : "translateY(200%)",
           opacity: showBottomBar ? 1 : 0,
           pointerEvents: showBottomBar ? "auto" : "none",
-          transition: theme.transitions.create(["transform", "opacity"], {
-            duration: theme.transitions.duration.standard,
-            easing: theme.transitions.easing.easeInOut,
-          }),
+          transition: showHideTransition,
+          "&:hover": { transition: showHideTransition },
           // Disable the browser's native scroll/pan while the swipe is in
           // progress: the bar captures both horizontal swipes (rail
           // toggle) and vertical swipes (navigate home) via
@@ -408,10 +420,8 @@ export const MobileBottomBar: React.FC = () => {
               ? theme.palette.background.default
               : theme.palette.background.paper,
             boxShadow: theme.shadows[6],
-            transition: theme.transitions.create(["transform", "opacity"], {
-              duration: theme.transitions.duration.standard,
-              easing: theme.transitions.easing.easeInOut,
-            }),
+            transition: showHideTransition,
+            "&:hover": { transition: showHideTransition },
           }}
         >
           <KeyboardArrowUpIcon />
