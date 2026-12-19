@@ -21,7 +21,10 @@ import {
   type SlashCommand,
 } from "./slashCommandTypes";
 import { SlashCommandComposerController } from "./SlashCommandComposer";
-import { insertMermaidBlock } from "./mermaid/mermaidBlock";
+import {
+  MERMAID_DIAGRAM_EXAMPLES,
+  insertMermaidBlock,
+} from "./mermaid/mermaidBlock";
 import {
   CALLOUT_KINDS,
   CALLOUT_LABELS,
@@ -545,11 +548,25 @@ const slashCommands: SlashCommand[] = [
     id: "mermaid",
     label: "Mermaid diagram",
     keywords: ["mermaid", "diagram", "flowchart", "graph", "chart", "sequence"],
-    run: (editor) => {
+    arguments: [
+      {
+        name: "type",
+        description:
+          "Diagram type. Defaults to flowchart; use flowchart, sequence, class, state, er, gantt, pie, journey, gitgraph, mindmap, timeline, quadrant, xychart, sankey, requirement, block, architecture, kanban, radar, treemap, or packet.",
+        required: false,
+        defaultValue: "flowchart",
+        autocomplete: MERMAID_DIAGRAM_EXAMPLES.map((example) => ({
+          value: example.value,
+          label: example.label,
+          description: example.description,
+        })),
+      },
+    ],
+    run: (editor, args) => {
       clearSlashLine(editor);
-      // No composer argument: the diagram body is edited inside the block
-      // itself, where the live preview renders next to the source.
-      insertMermaidBlock(editor);
+      // The diagram body is edited inside the block itself, where the
+      // live preview renders next to the source.
+      insertMermaidBlock(editor, args?.value("type"));
     },
   },
   {

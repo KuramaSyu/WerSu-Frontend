@@ -76,7 +76,7 @@ The components here are intentionally split by responsibility: editor shell, for
 		- `/heading-2`
 		- `/heading-3`
 		- `/codeblock [language]` (optional, defaults to `plaintext`)
-		- `/mermaid` (also matches `diagram`, `flowchart`, `graph`)
+		- `/mermaid [type]` (also matches `diagram`, `flowchart`, `graph`)
 		- `/details`
 		- `/cite` (also matches `quote`)
 		- `/bold`
@@ -90,8 +90,11 @@ The components here are intentionally split by responsibility: editor shell, for
 	  with the requested initial type, then insert the result with
 	  `insertInlineMath` or `insertBlockMath`.
 	- `/mermaid` inserts a code block tagged `language: "mermaid"`
-	  pre-filled with a starter flowchart (`MERMAID_TEMPLATE`), so there is
-	  no language argument to pick. See “Mermaid diagrams” below.
+	  pre-filled with a starter diagram for the optional `type` argument
+	  (defaults to `flowchart`). Supported examples include sequence, class,
+	  state, ER, Gantt, pie, journey, git graph, mindmap, timeline, quadrant,
+	  XY, Sankey, requirement, block, architecture, kanban, radar, treemap,
+	  and packet diagrams. See “Mermaid diagrams” below.
 	- Commands can be invoked from any editable editor context, including
 	  lists, tables, code blocks, and selections containing text after the
 	  slash query.
@@ -150,10 +153,12 @@ with no Mermaid-specific handling; `CustomCodeBlock` already parses and
 writes the fence.
 
 - `mermaid/mermaidBlock.ts`
-	- `MERMAID_LANGUAGE`, `MERMAID_TEMPLATE`, `isMermaidLanguage`,
+	- `MERMAID_LANGUAGE`, `MERMAID_TEMPLATE`, `MERMAID_DIAGRAM_EXAMPLES`,
+	  `resolveMermaidDiagramType`, `getMermaidTemplate`, `isMermaidLanguage`,
 	  `insertMermaidBlock`.
-	- Single source of truth for the language tag and the starter diagram,
-	  shared by `/mermaid` and the formatting-rail button.
+	- Single source of truth for the language tag and the starter examples,
+	  shared by `/mermaid` (with its optional `type` argument) and the
+	  formatting-rail button (which inserts the default flowchart).
 
 - `mermaid/mermaidRenderer.ts`
 	- `renderMermaid(code, theme)` wraps the lazily imported `mermaid`

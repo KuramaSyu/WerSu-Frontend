@@ -1105,6 +1105,78 @@ describe("SlashCommandMenu — mermaid command", () => {
     }
   });
 
+  it("exposes an optional diagram type argument", () => {
+    const editor = makeCodeBlockEditor();
+    try {
+      const command = getMatchingSlashCommands(editor).find(
+        (candidate) => candidate.id === "mermaid",
+      );
+      expect(command).toBeDefined();
+      expect(getSlashCommandName(editor, command!)).toBe("/mermaid [type]");
+      expect(createSlashCommandArguments(command!, {})).toMatchObject({
+        raw: "flowchart",
+        tokens: ["flowchart"],
+        values: { type: "flowchart" },
+      });
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it("inserts the example for the requested diagram type", () => {
+    const editor = makeCodeBlockEditor();
+    try {
+      editor.commands.setContent("<p>/mermaid</p>");
+      editor.commands.focus("end");
+
+      const command = getMatchingSlashCommands(editor).find(
+        (candidate) => candidate.id === "mermaid",
+      );
+      expect(command).toBeDefined();
+      command!.run(
+        editor,
+        createSlashCommandArguments(command!, { type: "sequence" }),
+      );
+
+      const blocks = collectCodeBlocks(editor);
+      expect(blocks).toHaveLength(1);
+      expect(blocks[0]?.language).toBe("mermaid");
+      expect(blocks[0]?.text).toContain("sequenceDiagram");
+      expect(editor.state.doc.textContent).not.toContain("/mermaid");
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it("accepts diagram aliases and falls back to flowchart for unknown types", () => {
+    const editor = makeCodeBlockEditor();
+    try {
+      editor.commands.setContent("<p>/mermaid</p>");
+      editor.commands.focus("end");
+
+      const command = getMatchingSlashCommands(editor).find(
+        (candidate) => candidate.id === "mermaid",
+      );
+      expect(command).toBeDefined();
+
+      command!.run(
+        editor,
+        createSlashCommandArguments(command!, { type: "classDiagram" }),
+      );
+      expect(collectCodeBlocks(editor)[0]?.text).toContain("classDiagram");
+
+      editor.commands.setContent("<p>/mermaid</p>");
+      editor.commands.focus("end");
+      command!.run(
+        editor,
+        createSlashCommandArguments(command!, { type: "not-a-type" }),
+      );
+      expect(collectCodeBlocks(editor)[0]?.text).toContain("flowchart TD");
+    } finally {
+      editor.destroy();
+    }
+  });
+
   it("replaces `/mermaid` with a template-filled mermaid code block", () => {
     const editor = makeCodeBlockEditor();
     try {
