@@ -30,6 +30,8 @@ export interface FrequentlyUsedPanelProps {
   uniquePerDay?: boolean;
   /** Render dividers between rows. Defaults to true. */
   dividers?: boolean;
+  /** Render the note content preview under each title. Defaults to false. */
+  showDescription?: boolean;
 }
 
 /**
@@ -42,6 +44,8 @@ export interface LastUsedPanelProps {
   limit?: number;
   /** Time window the backend uses to scope the activity log. */
   days?: number;
+  /** Render the note content preview under each title. Defaults to false. */
+  showDescription?: boolean;
 }
 
 /** Generic panel that shows frequently used notes.
@@ -53,6 +57,7 @@ export const FrequentlyUsedPanel: React.FC<FrequentlyUsedPanelProps> = ({
   days,
   uniquePerDay,
   dividers = true,
+  showDescription = false,
 }) => {
   const { rows, isLoading, hasError } = useFrequentlyUsedRows({
     limit,
@@ -91,7 +96,8 @@ export const FrequentlyUsedPanel: React.FC<FrequentlyUsedPanelProps> = ({
           >
             <IconTitleSubtitleRow
               title={e.title ?? ""}
-              bullet
+              subtitle={showDescription ? e.description : undefined}
+              bullet={!(showDescription && dividers)}
               onClick={() => navigate(`/n/${e.note_id}`)}
               developerDebug={developerMode ? JSON.stringify(e) : undefined}
             />
@@ -108,6 +114,7 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
   title = "Last used",
   limit = 3,
   days = 30,
+  showDescription = false,
 }) => {
   // The hook over-fetches (twice the requested limit), pages through
   // duplicate-heavy ranges, dedupes by note_id, and trims to `limit`.
@@ -147,6 +154,7 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
           >
             <IconTitleSubtitleRow
               title={e.title ?? ""}
+              subtitle={showDescription ? e.description : undefined}
               bullet
               onClick={() => navigate(`/n/${e.note_id}`)}
               developerDebug={developerMode ? JSON.stringify(e) : undefined}

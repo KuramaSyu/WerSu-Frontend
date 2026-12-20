@@ -504,6 +504,9 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               <FilterChip
                 label="Book/Chapter"
                 value={directoryFilterLabel}
+                tooltip={`Book/Chapter — only show notes in the selected directories and their subdirectories. Current: ${
+                  directoryFilterLabel ?? "All books"
+                }.`}
                 selected={activeFilter === "directory"}
                 accentColor={primaryAccent}
                 onClick={() => toggleFilter("directory")}
@@ -512,6 +515,9 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               <FilterChip
                 label="Time window"
                 value={windowFilterLabel}
+                tooltip={`Time window — only include notes from this period. Current: ${
+                  dayKey === ALL_TIME_KEY ? "All time" : dayLabel
+                }.`}
                 selected={activeFilter === "window"}
                 accentColor={primaryAccent}
                 onClick={() => toggleFilter("window")}
@@ -520,6 +526,7 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               <FilterChip
                 label="Type"
                 value={typeFilterLabel}
+                tooltip={`Type — how repeated views are scored. Current: ${algorithmLabel}.`}
                 selected={activeFilter === "type"}
                 accentColor={primaryAccent}
                 onClick={() => toggleFilter("type")}
@@ -590,6 +597,9 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               <FilterChip
                 label="Book/Chapter"
                 value={directoryFilterLabel}
+                tooltip={`Book/Chapter — only show notes in the selected directories and their subdirectories. Current: ${
+                  directoryFilterLabel ?? "All books"
+                }.`}
                 selected={activeFilter === "directory"}
                 accentColor={primaryAccent}
                 onClick={() => toggleFilter("directory")}
@@ -598,6 +608,9 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               <FilterChip
                 label="Time window"
                 value={windowFilterLabel}
+                tooltip={`Time window — only include notes from this period. Current: ${
+                  dayKey === ALL_TIME_KEY ? "All time" : dayLabel
+                }.`}
                 selected={activeFilter === "window"}
                 accentColor={primaryAccent}
                 onClick={() => toggleFilter("window")}
@@ -606,6 +619,7 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
               <FilterChip
                 label="Type"
                 value={typeFilterLabel}
+                tooltip={`Type — how repeated views are scored. Current: ${algorithmLabel}.`}
                 selected={activeFilter === "type"}
                 accentColor={primaryAccent}
                 onClick={() => toggleFilter("type")}

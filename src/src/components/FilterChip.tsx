@@ -1,4 +1,4 @@
-import { Chip, useTheme } from "@mui/material";
+import { Chip, Tooltip, useTheme } from "@mui/material";
 import { blendAgainstContrast } from "../utils/blendWithContrast";
 
 /** Shared height for the filter pills and their selected-value chips. */
@@ -9,6 +9,8 @@ export interface FilterChipProps {
   label: React.ReactNode;
   /** Current filter value. When set, it replaces the label and shows a clear icon. */
   value?: string | null;
+  /** Optional tooltip explaining the filter and/or its current value. */
+  tooltip?: string;
   /** Called when the clear (X) icon is clicked. */
   onClear?: () => void;
   /** Click handler for the chip itself, e.g. to toggle the filter options. */
@@ -27,6 +29,7 @@ export interface FilterChipProps {
 export const FilterChip: React.FC<FilterChipProps> = ({
   label,
   value,
+  tooltip,
   onClear,
   onClick,
   selected = false,
@@ -40,7 +43,7 @@ export const FilterChip: React.FC<FilterChipProps> = ({
   // filled only while its options are open.
   const filled = selected || hasValue;
 
-  return (
+  const chip = (
     <Chip
       label={hasValue ? value : label}
       size="small"
@@ -67,4 +70,6 @@ export const FilterChip: React.FC<FilterChipProps> = ({
       }}
     />
   );
+
+  return tooltip ? <Tooltip title={tooltip}>{chip}</Tooltip> : chip;
 };
