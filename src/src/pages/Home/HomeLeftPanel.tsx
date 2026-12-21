@@ -88,7 +88,7 @@ const LastUsedLargeDrawer: React.FC<LargePanelProps> = ({ open, onClose }) => {
         limit={filters.limit}
         days={filters.days}
         showDescription
-        titleColor="primary.main"
+        titleColor="text.primary"
       />
     </SectionDetailDrawer>
   );
@@ -146,7 +146,7 @@ const FrequentlyUsedLargeDrawer: React.FC<LargePanelProps> = ({
         uniquePerDay={uniquePerDayForCounting(filters.counting)}
         days={filters.days ?? undefined}
         showDescription
-        titleColor="primary.main"
+        titleColor="text.primary"
       />
     </SectionDetailDrawer>
   );
