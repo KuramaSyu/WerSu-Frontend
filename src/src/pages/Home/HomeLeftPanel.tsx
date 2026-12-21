@@ -81,13 +81,14 @@ const LastUsedLargeDrawer: React.FC<LargePanelProps> = ({ open, onClose }) => {
       onClose={onClose}
       title="Last used"
       icon={<HistoryIcon />}
-      filters={<LastUsedFilterChips value={filters} onChange={setFilters} />}
+      filters={<LastUsedFilterChips value={filters} onChange={setFilters} panel />}
     >
       <LastUsedPanel
         title={null}
         limit={filters.limit}
         days={filters.days}
         showDescription
+        titleColor="primary.main"
       />
     </SectionDetailDrawer>
   );
@@ -135,7 +136,7 @@ const FrequentlyUsedLargeDrawer: React.FC<LargePanelProps> = ({
       title="Frequently used"
       icon={<LocalFireDepartmentIcon />}
       filters={
-        <FrequentlyUsedFilterChips value={filters} onChange={setFilters} />
+        <FrequentlyUsedFilterChips value={filters} onChange={setFilters} panel />
       }
     >
       <FrequentlyUsedPanel
@@ -145,6 +146,7 @@ const FrequentlyUsedLargeDrawer: React.FC<LargePanelProps> = ({
         uniquePerDay={uniquePerDayForCounting(filters.counting)}
         days={filters.days ?? undefined}
         showDescription
+        titleColor="primary.main"
       />
     </SectionDetailDrawer>
   );

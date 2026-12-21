@@ -32,6 +32,8 @@ export interface FrequentlyUsedPanelProps {
   dividers?: boolean;
   /** Render the note content preview under each title. Defaults to false. */
   showDescription?: boolean;
+  /** Optional colour override for note titles (e.g. the large panel uses primary.main). */
+  titleColor?: string;
 }
 
 /**
@@ -46,6 +48,8 @@ export interface LastUsedPanelProps {
   days?: number;
   /** Render the note content preview under each title. Defaults to false. */
   showDescription?: boolean;
+  /** Optional colour override for note titles (e.g. the large panel uses primary.main). */
+  titleColor?: string;
 }
 
 /** Generic panel that shows frequently used notes.
@@ -58,6 +62,7 @@ export const FrequentlyUsedPanel: React.FC<FrequentlyUsedPanelProps> = ({
   uniquePerDay,
   dividers = true,
   showDescription = false,
+  titleColor,
 }) => {
   const { rows, isLoading, hasError } = useFrequentlyUsedRows({
     limit,
@@ -98,6 +103,7 @@ export const FrequentlyUsedPanel: React.FC<FrequentlyUsedPanelProps> = ({
               title={e.title ?? ""}
               subtitle={showDescription ? e.description : undefined}
               bullet={!(showDescription && dividers)}
+              titleColor={titleColor}
               onClick={() => navigate(`/n/${e.note_id}`)}
               developerDebug={developerMode ? JSON.stringify(e) : undefined}
             />
@@ -115,6 +121,7 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
   limit = 3,
   days = 30,
   showDescription = false,
+  titleColor,
 }) => {
   // The hook over-fetches (twice the requested limit), pages through
   // duplicate-heavy ranges, dedupes by note_id, and trims to `limit`.
@@ -156,6 +163,7 @@ export const LastUsedPanel: React.FC<LastUsedPanelProps> = ({
               title={e.title ?? ""}
               subtitle={showDescription ? e.description : undefined}
               bullet
+              titleColor={titleColor}
               onClick={() => navigate(`/n/${e.note_id}`)}
               developerDebug={developerMode ? JSON.stringify(e) : undefined}
             />

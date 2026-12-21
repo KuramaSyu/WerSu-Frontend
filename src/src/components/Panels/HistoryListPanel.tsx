@@ -33,6 +33,8 @@ export interface IconTitleSubtitleRowProps {
   developerDebug?: React.ReactNode;
   /** Override the clickable area. Defaults to true when onClick is set; pass false to render non-interactive. */
   interactive?: boolean;
+  /** Optional colour override for the title text. */
+  titleColor?: string;
   /** Extra styles merged into the row surface. */
   sx?: SxProps<Theme>;
 }
@@ -50,6 +52,7 @@ export const IconTitleSubtitleRow: React.FC<IconTitleSubtitleRowProps> = ({
   iconTooltip,
   developerDebug,
   interactive,
+  titleColor,
   sx,
 }) => {
   const { theme: storeTheme } = useThemeStore();
@@ -117,7 +120,7 @@ export const IconTitleSubtitleRow: React.FC<IconTitleSubtitleRowProps> = ({
           >
             <Typography
               variant="body2"
-              sx={{ fontWeight: 600, minWidth: 0 }}
+              sx={{ fontWeight: 600, minWidth: 0, color: titleColor }}
               noWrap
             >
               {title}
@@ -125,7 +128,11 @@ export const IconTitleSubtitleRow: React.FC<IconTitleSubtitleRowProps> = ({
             <Box sx={{ display: "flex", flexShrink: 0 }}>{titleAccessory}</Box>
           </Stack>
         ) : (
-          <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, color: titleColor }}
+            noWrap
+          >
             {title}
           </Typography>
         )}

@@ -12,6 +12,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import type { TooltipProps } from "@mui/material";
 import type { MostUsedAlgorithm } from "../../api/models/history";
 import { FilterChip } from "../FilterChip";
 import {
@@ -166,8 +167,17 @@ const OptionChip: React.FC<{
   label: string;
   selected: boolean;
   tooltip?: string;
+  tooltipPlacement?: TooltipProps["placement"];
+  tooltipArrow?: boolean;
   onClick: () => void;
-}> = ({ label, selected, tooltip, onClick }) => {
+}> = ({
+  label,
+  selected,
+  tooltip,
+  tooltipPlacement = "top",
+  tooltipArrow = false,
+  onClick,
+}) => {
   const chip = (
     <Chip
       label={label}
@@ -178,7 +188,13 @@ const OptionChip: React.FC<{
       onClick={onClick}
     />
   );
-  return tooltip ? <Tooltip title={tooltip}>{chip}</Tooltip> : chip;
+  return tooltip ? (
+    <Tooltip title={tooltip} placement={tooltipPlacement} arrow={tooltipArrow}>
+      {chip}
+    </Tooltip>
+  ) : (
+    chip
+  );
 };
 
 type LastUsedCategory = "window" | "entries";
@@ -194,6 +210,8 @@ export interface LastUsedFilterChipsProps {
   onChange: (next: LastUsedFilterValue) => void;
   /** Optional category expanded inline on first render. */
   initialCategory?: string | null;
+  /** Large-panel presentation: tooltips above chips, option tooltips below. */
+  panel?: boolean;
 }
 
 /**
@@ -207,6 +225,7 @@ export const LastUsedFilterChips: React.FC<LastUsedFilterChipsProps> = ({
   value,
   onChange,
   initialCategory = null,
+  panel = false,
 }) => {
   const { days, limit } = value;
   const [active, setActive] = useState<LastUsedCategory | null>(
@@ -231,6 +250,8 @@ export const LastUsedFilterChips: React.FC<LastUsedFilterChipsProps> = ({
           tooltip={`Time window — only count activity within this period. Current: ${
             windowLabelForDays(days) ?? `${DEFAULT_LAST_USED_DAYS} days`
           }.`}
+          tooltipPlacement={panel ? "top" : undefined}
+          tooltipArrow={panel}
           selected={active === "window"}
           onClick={() =>
             setActive((current) => (current === "window" ? null : "window"))
@@ -241,6 +262,8 @@ export const LastUsedFilterChips: React.FC<LastUsedFilterChipsProps> = ({
           label="Entries"
           value={limit !== DEFAULT_LAST_USED_RAIL_LIMIT ? `${limit} notes` : null}
           tooltip={`Number of notes shown in this section. Current: ${limit}. Click to change.`}
+          tooltipPlacement={panel ? "top" : undefined}
+          tooltipArrow={panel}
           onClick={() => setLimitOpen(true)}
           onClear={() =>
             onChange({ ...value, limit: DEFAULT_LAST_USED_RAIL_LIMIT })
@@ -259,6 +282,8 @@ export const LastUsedFilterChips: React.FC<LastUsedFilterChipsProps> = ({
               key={option.key}
               label={option.label}
               tooltip={`Only count activity within ${option.label.toLowerCase()}.`}
+              tooltipPlacement={panel ? "bottom" : undefined}
+              tooltipArrow={panel}
               selected={days === option.days}
               onClick={() => {
                 onChange({
@@ -272,6 +297,8 @@ export const LastUsedFilterChips: React.FC<LastUsedFilterChipsProps> = ({
           <OptionChip
             label={isPresetWindow ? "Custom" : `Custom (${days} days)`}
             tooltip="Enter a custom number of days in a dialog."
+            tooltipPlacement={panel ? "bottom" : undefined}
+            tooltipArrow={panel}
             selected={!isPresetWindow}
             onClick={() => setCustomOpen(true)}
           />
@@ -324,12 +351,14 @@ export interface FrequentlyUsedFilterChipsProps {
   onChange: (next: FrequentlyUsedFilterValue) => void;
   /** Optional category expanded inline on first render. */
   initialCategory?: string | null;
+  /** Large-panel presentation: tooltips above chips, option tooltips below. */
+  panel?: boolean;
 }
 
 /** Controlled chip-based filter row for the "Frequently used" section. */
 export const FrequentlyUsedFilterChips: React.FC<
   FrequentlyUsedFilterChipsProps
-> = ({ value, onChange, initialCategory = null }) => {
+> = ({ value, onChange, initialCategory = null, panel = false }) => {
   const { days, algorithm, counting, limit } = value;
   const [active, setActive] = useState<FrequentlyUsedCategory | null>(
     (initialCategory as FrequentlyUsedCategory | null) ?? null,
@@ -362,6 +391,8 @@ export const FrequentlyUsedFilterChips: React.FC<
           tooltip={`Time window — only count activity within this period. Current: ${
             windowLabelForDays(days) ?? "All time"
           }.`}
+          tooltipPlacement={panel ? "top" : undefined}
+          tooltipArrow={panel}
           selected={active === "window"}
           onClick={() => toggle("window")}
           onClear={() =>
@@ -374,6 +405,8 @@ export const FrequentlyUsedFilterChips: React.FC<
           tooltip={`Ranking algorithm — how repeated opens are scored. Current: ${
             FREQUENTLY_USED_ALGORITHM_LABEL[algorithm]
           }.`}
+          tooltipPlacement={panel ? "top" : undefined}
+          tooltipArrow={panel}
           selected={active === "algorithm"}
           onClick={() => toggle("algorithm")}
           onClear={() =>
@@ -384,6 +417,8 @@ export const FrequentlyUsedFilterChips: React.FC<
           label="Counting"
           value={countingLabel}
           tooltip={`Counting repeat opens — ${COUNTING_TOOLTIPS[counting]}`}
+          tooltipPlacement={panel ? "top" : undefined}
+          tooltipArrow={panel}
           selected={active === "counting"}
           onClick={() => toggle("counting")}
           onClear={() =>
@@ -396,6 +431,8 @@ export const FrequentlyUsedFilterChips: React.FC<
             limit !== DEFAULT_FREQUENTLY_USED_RAIL_LIMIT ? `${limit} notes` : null
           }
           tooltip={`Number of notes shown in this section. Current: ${limit}. Click to change.`}
+          tooltipPlacement={panel ? "top" : undefined}
+          tooltipArrow={panel}
           onClick={() => setLimitOpen(true)}
           onClear={() =>
             onChange({ ...value, limit: DEFAULT_FREQUENTLY_USED_RAIL_LIMIT })
@@ -418,6 +455,8 @@ export const FrequentlyUsedFilterChips: React.FC<
                   ? "Count activity across the full history."
                   : `Only count activity within ${option.label.toLowerCase()}.`
               }
+              tooltipPlacement={panel ? "bottom" : undefined}
+              tooltipArrow={panel}
               selected={days === option.days}
               onClick={() => {
                 onChange({ ...value, days: option.days });
@@ -432,6 +471,8 @@ export const FrequentlyUsedFilterChips: React.FC<
                 : `Custom (${days ?? DEFAULT_FREQUENTLY_USED_DAYS} days)`
             }
             tooltip="Enter a custom number of days in a dialog."
+            tooltipPlacement={panel ? "bottom" : undefined}
+            tooltipArrow={panel}
             selected={!isPresetWindow}
             onClick={() => setCustomOpen(true)}
           />
@@ -449,6 +490,8 @@ export const FrequentlyUsedFilterChips: React.FC<
               key={option.value}
               label={option.label}
               tooltip={option.tooltip}
+              tooltipPlacement={panel ? "bottom" : undefined}
+              tooltipArrow={panel}
               selected={algorithm === option.value}
               onClick={() => {
                 onChange({ ...value, algorithm: option.value });
@@ -476,6 +519,8 @@ export const FrequentlyUsedFilterChips: React.FC<
               key={option}
               label={COUNTING_LABELS[option]}
               tooltip={COUNTING_TOOLTIPS[option]}
+              tooltipPlacement={panel ? "bottom" : undefined}
+              tooltipArrow={panel}
               selected={counting === option}
               onClick={() => {
                 onChange({ ...value, counting: option });
