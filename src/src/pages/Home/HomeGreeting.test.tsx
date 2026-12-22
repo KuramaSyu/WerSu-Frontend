@@ -11,6 +11,16 @@ vi.mock("../../api/queries/useStats", () => ({
   useStats: useStatsMock,
 }));
 
+vi.mock("../../components/TopBar/useShelfSelection", () => ({
+  useShelfSelection: () => ({
+    shelves: [{ id: "shelf-1", slug: "alpha", display_name: "Alpha" }],
+    isLoading: false,
+    selectedShelfId: "shelf-1",
+    activeShelf: { id: "shelf-1", slug: "alpha", display_name: "Alpha" },
+    setSelectedShelfId: vi.fn(),
+  }),
+}));
+
 // Keep the timer assertions focused on the HomeGreeting cycle instead of
 // waiting for framer-motion's exit/enter animations.
 vi.mock("framer-motion", () => ({
@@ -69,6 +79,7 @@ describe("HomeGreeting cycle", () => {
     render(<HomeGreeting />);
 
     expect(screen.getByText(/Haru/)).toBeVisible();
+    expect(screen.getByText("Alpha")).toBeVisible();
     // Every screen is mounted for layout stability; only the active shows.
     expect(screen.getByText("Notes")).not.toBeVisible();
     expect(useStatsMock).toHaveBeenLastCalledWith(undefined, {
