@@ -25,6 +25,7 @@ import { NoteVersionsDrawer } from "../../components/NoteVersionsDrawer";
 import { formatDistanceToNow } from "date-fns";
 import { queryClient } from "../../api/queryClient";
 import { useEditorSettings } from "../../zustand/useEditorSettings";
+import { useViewConfig } from "../../zustand/useViewConfig";
 import { blendColors, hexToRgb, rgbToHex } from "../../utils/blendWithContrast";
 import { useVersionSelection, useVersionRestore } from "./VersionInfo.hooks";
 import { displayInitials } from "../../utils/publicUserName";
@@ -154,6 +155,7 @@ export const VersionInfo: React.FC<VersionInfoProps> = ({
 }) => {
   const { theme } = useThemeStore();
   const { setWrite, editMode } = useEditorSettings();
+  const readOnly = useViewConfig((s) => s.config.readOnly);
   const { isPublic } = usePublicRouteReady({ timeoutMs: 0 });
 
   const { data: user } = useUser();
@@ -207,6 +209,10 @@ export const VersionInfo: React.FC<VersionInfoProps> = ({
   // provider to reconnect.
   const handleLiveClick = useCallback(async () => {
     clearSelection();
+    // A read-only viewer (e.g. a read-only public share) must never
+    // enter write mode: doing so would open a Hocuspocus WebSocket and
+    // expose editing affordances the share does not grant.
+    if (readOnly) return;
     setWrite(true);
     if (!noteId || !isOffline) {
       return;
@@ -245,7 +251,7 @@ export const VersionInfo: React.FC<VersionInfoProps> = ({
       const { goOnline } = await import("../../hooks/useNoteCollaboration");
       goOnline(noteId);
     }
-  }, [clearSelection, setWrite, noteId, isOffline, isPublic]);
+  }, [clearSelection, setWrite, noteId, isOffline, isPublic, readOnly]);
 
   // Switch the segmented control between the live collab session and
   // browser-only offline editing.
@@ -407,6 +413,7 @@ export const VersionInfo: React.FC<VersionInfoProps> = ({
           <DraftVersionItem
             users={isOffline ? [] : liveIdentities}
             onClick={handleLiveClick}
+            disabled={readOnly}
           />
           {visibleVersions.map((version, index) => {
             // Blend ratio uses the full history so the chip color stays
@@ -519,26 +526,34 @@ export const VersionInfo: React.FC<VersionInfoProps> = ({
 const DraftVersionItem = ({
   users,
   onClick,
+  disabled = false,
 }: {
   users: LiveIdentity[];
   onClick: () => void;
+  disabled?: boolean;
 }) => {
   const { theme } = useThemeStore();
+  const handleClick = () => {
+    if (!disabled) onClick();
+  };
 
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
       <Box
         role="button"
-        tabIndex={0}
-        onClick={onClick}
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled}
+        onClick={handleClick}
         onKeyDown={(event) => {
+          if (disabled) return;
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             onClick();
           }
         }}
         sx={{
-          cursor: "pointer",
+          cursor: disabled ? "default" : "pointer",
+          opacity: disabled ? 0.6 : 1,
           backgroundColor: "action.hover",
           border: `1px solid ${theme.palette.divider}`,
           width: "fit-content",
