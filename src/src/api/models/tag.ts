@@ -13,6 +13,8 @@ export interface CreateTagBody {
   slug: string;
   /** Human-readable label. */
   display_name: string;
+  /** Shelf the tag belongs to. */
+  shelf_id?: string;
 }
 
 /** Body for `PATCH /api/tags/:id`. Omitted fields are left unchanged. */

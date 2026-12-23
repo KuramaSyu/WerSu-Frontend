@@ -12,12 +12,19 @@ import { UserError } from "./models/UserError";
 const TAGS_API_PATH = "/api/tags";
 
 export interface ITagApi {
-  list(): Promise<TagReply[]>;
-  get(id: string): Promise<TagReply | undefined>;
-  create(payload: CreateTagBody): Promise<TagReply>;
-  patch(id: string, payload: UpdateTagBody): Promise<TagReply>;
+  list(shelfId?: string | null): Promise<TagReply[]>;
+  get(id: string, shelfId?: string | null): Promise<TagReply | undefined>;
+  create(
+    payload: CreateTagBody,
+    shelfId?: string | null,
+  ): Promise<TagReply>;
+  patch(
+    id: string,
+    payload: UpdateTagBody,
+    shelfId?: string | null,
+  ): Promise<TagReply>;
   /** Deletes a tag; resolves true when a row was actually removed. */
-  delete(id: string): Promise<boolean>;
+  delete(id: string, shelfId?: string | null): Promise<boolean>;
 }
 
 /**
@@ -27,6 +34,14 @@ export interface ITagApi {
  * share route can attach the anonymous share JWT when one is active.
  */
 export class TagApi extends ShareTokenBearerMixin implements ITagApi {
+  private withShelf(urlPart: string, shelfId?: string | null): string {
+    if (!shelfId) {
+      return urlPart;
+    }
+    const separator = urlPart.includes("?") ? "&" : "?";
+    return `${urlPart}${separator}shelf_id=${encodeURIComponent(shelfId)}`;
+  }
+
   private logError(urlPart: string, error: unknown): void {
     console.error(
       `Error fetching ${BACKEND_BASE}${urlPart}:`,
@@ -52,8 +67,9 @@ export class TagApi extends ShareTokenBearerMixin implements ITagApi {
     );
   }
 
-  async list(): Promise<TagReply[]> {
-    const response = await fetch(`${BACKEND_BASE}${TAGS_API_PATH}`, {
+  async list(shelfId?: string | null): Promise<TagReply[]> {
+    const urlPart = this.withShelf(TAGS_API_PATH, shelfId);
+    const response = await fetch(`${BACKEND_BASE}${urlPart}`, {
       method: "GET",
       credentials: "include",
       headers: await this.authHeaders(),
@@ -62,7 +78,7 @@ export class TagApi extends ShareTokenBearerMixin implements ITagApi {
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       this.logError(
-        TAGS_API_PATH,
+        urlPart,
         `Response not ok: ${response.status}; ${response.statusText}; ${detail}`,
       );
       throw new UserError(
@@ -73,15 +89,18 @@ export class TagApi extends ShareTokenBearerMixin implements ITagApi {
     }
 
     const tags = await response.json().catch((error) => {
-      this.logError(TAGS_API_PATH, error);
+      this.logError(urlPart, error);
       return null;
     });
 
     return (tags ?? []) as TagReply[];
   }
 
-  async get(id: string): Promise<TagReply | undefined> {
-    const urlPart = `${TAGS_API_PATH}/${encodeURIComponent(id)}`;
+  async get(id: string, shelfId?: string | null): Promise<TagReply | undefined> {
+    const urlPart = this.withShelf(
+      `${TAGS_API_PATH}/${encodeURIComponent(id)}`,
+      shelfId,
+    );
     const response = await fetch(`${BACKEND_BASE}${urlPart}`, {
       method: "GET",
       credentials: "include",
@@ -103,17 +122,34 @@ export class TagApi extends ShareTokenBearerMixin implements ITagApi {
     return (tag ?? undefined) as TagReply | undefined;
   }
 
-  async create(payload: CreateTagBody): Promise<TagReply> {
-    return this.requestWithBody("POST", TAGS_API_PATH, payload);
+  async create(
+    payload: CreateTagBody,
+    shelfId?: string | null,
+  ): Promise<TagReply> {
+    const body: CreateTagBody = {
+      ...payload,
+      ...(shelfId && !payload.shelf_id ? { shelf_id: shelfId } : {}),
+    };
+    return this.requestWithBody("POST", TAGS_API_PATH, body);
   }
 
-  async patch(id: string, payload: UpdateTagBody): Promise<TagReply> {
-    const urlPart = `${TAGS_API_PATH}/${encodeURIComponent(id)}`;
+  async patch(
+    id: string,
+    payload: UpdateTagBody,
+    shelfId?: string | null,
+  ): Promise<TagReply> {
+    const urlPart = this.withShelf(
+      `${TAGS_API_PATH}/${encodeURIComponent(id)}`,
+      shelfId,
+    );
     return this.requestWithBody("PATCH", urlPart, payload);
   }
 
-  async delete(id: string): Promise<boolean> {
-    const urlPart = `${TAGS_API_PATH}/${encodeURIComponent(id)}`;
+  async delete(id: string, shelfId?: string | null): Promise<boolean> {
+    const urlPart = this.withShelf(
+      `${TAGS_API_PATH}/${encodeURIComponent(id)}`,
+      shelfId,
+    );
     const response = await fetch(`${BACKEND_BASE}${urlPart}`, {
       method: "DELETE",
       credentials: "include",

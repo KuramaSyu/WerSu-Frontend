@@ -24,6 +24,7 @@ import { useTagStore } from "../../../zustand/useTagStore";
 import { tagLabel } from "../../../api/models/tag";
 import { slugify } from "../../../utils/slugify";
 import { Box } from "@mui/material";
+import { useSelectedShelfStore } from "../../../zustand/useSelectedShelfStore";
 
 interface NoteLeftPanelProps {
   note?: Note;
@@ -163,7 +164,11 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
   // skipped on public/read-only views, where listing every tag is not
   // needed and may not be permitted.
   const tagsById = useTagStore((state) => state.tagsById);
-  const { list: allTags } = useAllTagsQuery(!readOnly && Boolean(noteId));
+  const selectedShelfId = useSelectedShelfStore((s) => s.selectedShelfId);
+  const { list: allTags } = useAllTagsQuery(
+    !readOnly && Boolean(noteId),
+    selectedShelfId,
+  );
 
   const noteTagIds = useMemo(
     () => [...new Set(note?.tag_ids ?? [])],
@@ -284,9 +289,15 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
       }
       setIsUpdatingTags(true);
       try {
+        const shelfIdForTag =
+          selectedShelfId ??
+          parentDirectoryIds
+            .flatMap((directoryId) => directoriesById[directoryId]?.shelf_ids ?? [])
+            .find((shelfId) => Boolean(shelfId));
         const created = await createTag({
           display_name: displayName,
           slug: slugify(displayName),
+          shelf_id: shelfIdForTag,
         });
         const updated = await updateNoteTags(
           [...noteTagIds, created.id],
@@ -302,7 +313,16 @@ export const NoteLeftPanel: React.FC<NoteLeftPanelProps> = ({
         setIsUpdatingTags(false);
       }
     },
-    [createTag, note, noteTagIds, setMessage, updateNoteTags],
+    [
+      createTag,
+      directoriesById,
+      note,
+      noteTagIds,
+      parentDirectoryIds,
+      selectedShelfId,
+      setMessage,
+      updateNoteTags,
+    ],
   );
 
   const handleRemoveTag = useCallback(

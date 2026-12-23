@@ -23,6 +23,7 @@ import { slugify } from "../../utils/slugify";
 
 interface TagEditDialogProps {
   tag: TagReply;
+  shelfId?: string | null;
   onClose: () => void;
 }
 
@@ -30,7 +31,11 @@ interface TagEditDialogProps {
  * Edit dialog for a tag's display name and slug. Mounted only while
  * open so each session starts from the current server values.
  */
-const TagEditDialog: React.FC<TagEditDialogProps> = ({ tag, onClose }) => {
+const TagEditDialog: React.FC<TagEditDialogProps> = ({
+  tag,
+  shelfId,
+  onClose,
+}) => {
   const [displayName, setDisplayName] = useState(tag.display_name);
   const [slug, setSlug] = useState(tag.slug);
   const [slugTouched, setSlugTouched] = useState(false);
@@ -62,6 +67,7 @@ const TagEditDialog: React.FC<TagEditDialogProps> = ({ tag, onClose }) => {
       await updateTag({
         id: tag.id,
         payload: { display_name: nextDisplayName, slug: nextSlug },
+        shelfId,
       });
       onClose();
     } catch (err) {
@@ -113,10 +119,11 @@ const TagEditDialog: React.FC<TagEditDialogProps> = ({ tag, onClose }) => {
 
 interface TagMenuProps {
   tag?: TagReply;
+  shelfId?: string | null;
 }
 
 /** 3-dot menu next to the tag heading. */
-export const TagMenu: React.FC<TagMenuProps> = ({ tag }) => {
+export const TagMenu: React.FC<TagMenuProps> = ({ tag, shelfId }) => {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [editOpen, setEditOpen] = useState(false);
 
@@ -154,7 +161,11 @@ export const TagMenu: React.FC<TagMenuProps> = ({ tag }) => {
       </Menu>
 
       {editOpen && tag && (
-        <TagEditDialog tag={tag} onClose={() => setEditOpen(false)} />
+        <TagEditDialog
+          tag={tag}
+          shelfId={shelfId}
+          onClose={() => setEditOpen(false)}
+        />
       )}
     </>
   );

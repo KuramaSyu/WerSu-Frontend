@@ -12,6 +12,7 @@ import { useThemeStore } from "../../zustand/useThemeStore";
 import { ACCENT_FONT_FAMILY } from "../../theme/customTheme";
 import { TagLeftPanel } from "./LeftPanel";
 import { TagMenu } from "./TagMenu";
+import { useSelectedShelfStore } from "../../zustand/useSelectedShelfStore";
 
 /**
  * Tag page (`/t/:id`). Uses the same page shell as the directory view,
@@ -23,9 +24,16 @@ export const TagView: React.FC = () => {
   const tagId = id ?? "";
   const navigate = useNavigate();
   const { theme } = useThemeStore();
+  const selectedShelfId = useSelectedShelfStore((s) => s.selectedShelfId);
 
-  const { data: tag, isLoading: tagLoading } = useTagQuery(tagId);
-  const { data: notes, isLoading: notesLoading } = useTagNotesQuery(tagId);
+  const { data: tag, isLoading: tagLoading } = useTagQuery(
+    tagId,
+    selectedShelfId,
+  );
+  const { data: notes, isLoading: notesLoading } = useTagNotesQuery(
+    tagId,
+    selectedShelfId,
+  );
 
   const label = tagLabel(tag, tagId || "Tag");
 
@@ -73,7 +81,7 @@ export const TagView: React.FC = () => {
             {tag?.slug && (
               <Chip size="small" variant="outlined" label={`#${tag.slug}`} />
             )}
-            <TagMenu tag={tag} />
+            <TagMenu tag={tag} shelfId={selectedShelfId} />
           </Stack>
         </Stack>
 

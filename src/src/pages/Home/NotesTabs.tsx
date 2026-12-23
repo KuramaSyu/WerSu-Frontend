@@ -36,6 +36,7 @@ import { FrequentlyUsedNotes } from "./FrequentlyUsedNotes";
 import { RecentActivityPanel } from "../../components/RecentActivity/Main";
 import { useAllDirectoriesQuery } from "../../api/queries/directoryQueries";
 import { useTagsQuery } from "../../api/queries/tagQueries";
+import { useSelectedShelfStore } from "../../zustand/useSelectedShelfStore";
 import { expandToSubtree } from "../../zustand/useSearchFilterStore";
 import { directoryLabel } from "../../components/search/results/directoryPath";
 import type { DirectoryReply } from "../../api/models/directory";
@@ -183,7 +184,8 @@ export const NotesTabs: React.FC<NotesTabsProps> = ({
   // Load the tag taxonomy once for the note rows. The query mirrors every
   // tag into the shared store and the per-id query cache, so the chips can
   // show labels without one fetch per tag.
-  useTagsQuery();
+  const selectedShelfId = useSelectedShelfStore((s) => s.selectedShelfId);
+  useTagsQuery(true, selectedShelfId);
 
   // Directory filter expands to the subtree for the note-list tabs; the
   // frequently-used backend expands each directory_id itself.
