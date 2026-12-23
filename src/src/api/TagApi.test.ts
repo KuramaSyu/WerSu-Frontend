@@ -47,6 +47,15 @@ describe("TagApi.list", () => {
     expect(tags).toEqual([{ id: "tag-1", slug: "ideas", display_name: "Ideas" }]);
   });
 
+  it("forwards shelf_id when a shelf is provided", async () => {
+    const api = new TagApi();
+    const calls = mockFetch([]);
+
+    await api.list("shelf-1");
+
+    expect(new URL(calls[0].url).searchParams.get("shelf_id")).toBe("shelf-1");
+  });
+
   it("throws a UserError when the server rejects the list", async () => {
     const api = new TagApi();
     mockFetch({ error: "forbidden" }, false, 403);
@@ -66,6 +75,15 @@ describe("TagApi.get", () => {
     await api.get("tag/x");
 
     expect(new URL(calls[0].url).pathname).toBe("/api/tags/tag%2Fx");
+  });
+
+  it("forwards shelf_id when a shelf is provided", async () => {
+    const api = new TagApi();
+    const calls = mockFetch({ id: "tag-1", slug: "x", display_name: "X" });
+
+    await api.get("tag-1", "shelf-1");
+
+    expect(new URL(calls[0].url).searchParams.get("shelf_id")).toBe("shelf-1");
   });
 
   it("returns undefined for a 404", async () => {
@@ -92,6 +110,19 @@ describe("TagApi writes", () => {
     });
   });
 
+  it("POST /api/tags includes shelf_id when supplied", async () => {
+    const api = new TagApi();
+    const calls = mockFetch({ id: "tag-2", slug: "work", display_name: "Work" });
+
+    await api.create({ slug: "work", display_name: "Work" }, "shelf-1");
+
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({
+      slug: "work",
+      display_name: "Work",
+      shelf_id: "shelf-1",
+    });
+  });
+
   it("PATCH /api/tags/:id sends the update payload", async () => {
     const api = new TagApi();
     const calls = mockFetch({ id: "tag-2", slug: "work", display_name: "Work" });
@@ -101,6 +132,24 @@ describe("TagApi writes", () => {
     expect(new URL(calls[0].url).pathname).toBe("/api/tags/tag-2");
     expect(calls[0].init.method).toBe("PATCH");
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ display_name: "Work" });
+  });
+
+  it("PATCH forwards shelf_id as a query parameter", async () => {
+    const api = new TagApi();
+    const calls = mockFetch({ id: "tag-2", slug: "work", display_name: "Work" });
+
+    await api.patch("tag-2", { display_name: "Work" }, "shelf-1");
+
+    expect(new URL(calls[0].url).searchParams.get("shelf_id")).toBe("shelf-1");
+  });
+
+  it("DELETE forwards shelf_id as a query parameter", async () => {
+    const api = new TagApi();
+    const calls = mockFetch({ deleted: true });
+
+    await api.delete("tag-2", "shelf-1");
+
+    expect(new URL(calls[0].url).searchParams.get("shelf_id")).toBe("shelf-1");
   });
 
   it("DELETE /api/tags/:id resolves the deleted flag", async () => {
