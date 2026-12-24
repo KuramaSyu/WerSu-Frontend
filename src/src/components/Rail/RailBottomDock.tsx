@@ -126,11 +126,11 @@ export const RailBottomDock: React.FC = () => {
         ))}
       </Box>
 
-      {/* Shelf switcher, home screen only. Icon only; the tooltip
-        carries the active shelf's name. */}
+      {/* Shelf switcher, home screen only. Shows the active shelf's
+        name next to the button. */}
       {showShelfSwitcher && (
-        <Box sx={{ flexShrink: 0, display: "flex" }}>
-          <ShelfMenu iconOnly openUpwards />
+        <Box sx={{ flexShrink: 1, minWidth: 0, display: "flex" }}>
+          <ShelfMenu iconOnly showLabel openUpwards />
         </Box>
       )}
 

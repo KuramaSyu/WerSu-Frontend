@@ -79,7 +79,7 @@ describe("HomeGreeting cycle", () => {
     render(<HomeGreeting />);
 
     expect(screen.getByText(/Haru/)).toBeVisible();
-    expect(screen.getByText("Alpha")).toBeVisible();
+    expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
     // Every screen is mounted for layout stability; only the active shows.
     expect(screen.getByText("Notes")).not.toBeVisible();
     expect(useStatsMock).toHaveBeenLastCalledWith(undefined, {

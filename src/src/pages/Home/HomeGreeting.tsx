@@ -7,7 +7,6 @@ import { useStats } from "../../api/queries/useStats";
 import type { CalculatedStatsReply } from "../../api/models/stats";
 import { ACCENT_FONT_FAMILY } from "../../theme/customTheme";
 import { useAppReducedMotion } from "../../hooks/useAppReducedMotion";
-import { useShelfSelection } from "../../components/TopBar/useShelfSelection";
 import { getGreeting } from "./homeGreetingUtils";
 
 /** Timings for the greeting/stats cycle, in milliseconds. */
@@ -106,10 +105,6 @@ const GreetingContent: React.FC = () => {
   const user = useUserStore((s) => s.user);
   const theme = useTheme();
   const greeting = getGreeting(new Date().getHours());
-  const { activeShelf } = useShelfSelection();
-  const shelfLabel = activeShelf
-    ? activeShelf.display_name || activeShelf.slug || "Shelf"
-    : "All shelves";
   const avatarUrl =
     user && typeof user.getAvatarUrl === "function"
       ? user.getAvatarUrl()
@@ -145,37 +140,6 @@ const GreetingContent: React.FC = () => {
             }}
           />
         )}
-        {/* The active shelf sits inline in the profile row so the home
-            header always shows which shelf's books and notes are in view. */}
-        <Box
-          component="span"
-          title={`Shelf: ${shelfLabel}`}
-          sx={{
-            display: "inline-flex",
-            alignItems: "center",
-            ml: "0.5em",
-            fontSize: "0.45em",
-            fontWeight: 400,
-            color: "text.secondary",
-            verticalAlign: "-0.15em",
-          }}
-        >
-          <ShelvesIcon
-            aria-hidden
-            sx={{ fontSize: "1.1em", mr: 0.5, verticalAlign: "middle" }}
-          />
-          <Box
-            component="span"
-            sx={{
-              maxWidth: "10em",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {shelfLabel}
-          </Box>
-        </Box>
       </Typography>
     </Stack>
   );

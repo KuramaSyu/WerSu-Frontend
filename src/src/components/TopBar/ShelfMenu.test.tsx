@@ -75,14 +75,17 @@ vi.mock("@mui/material", () => ({
   Button: ({
     children,
     onClick,
+    startIcon,
     endIcon,
     ...rest
   }: {
     children?: ReactNode;
     onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+    startIcon?: ReactNode;
     endIcon?: ReactNode;
   }) => (
     <button onClick={onClick} {...rest}>
+      {startIcon}
       {children}
       {endIcon}
     </button>
@@ -195,13 +198,13 @@ const SHELVES = [
   },
 ];
 
-function renderShelfMenu() {
+function renderShelfMenu(props: { iconOnly?: boolean; showLabel?: boolean } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
-      <ShelfMenu />
+      <ShelfMenu {...props} />
     </QueryClientProvider>,
   );
 }
@@ -225,6 +228,14 @@ describe("ShelfMenu", () => {
   it("renders the button label from the active shelf name", () => {
     useSelectedShelfStore.setState({ selectedShelfId: "shelf-2" });
     renderShelfMenu();
+    expect(
+      screen.getByRole("button", { name: /select shelf/i }),
+    ).toHaveTextContent("Beta");
+  });
+
+  it("shows the active shelf name next to the icon button when showLabel is set", () => {
+    useSelectedShelfStore.setState({ selectedShelfId: "shelf-2" });
+    renderShelfMenu({ iconOnly: true, showLabel: true });
     expect(
       screen.getByRole("button", { name: /select shelf/i }),
     ).toHaveTextContent("Beta");

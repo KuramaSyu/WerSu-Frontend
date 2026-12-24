@@ -11,6 +11,8 @@ import { useShelfSelection } from "./useShelfSelection";
 export interface ShelfMenuProps {
   /** Render only the shelves icon (tooltip carries the active name). */
   iconOnly?: boolean;
+  /** With `iconOnly`, show the active shelf's name next to the icon button. */
+  showLabel?: boolean;
   /**
    * Open the menu above the trigger instead of below it. The rail's
    * fixed bottom dock sits at the bottom edge of the viewport, so a
@@ -26,6 +28,7 @@ export interface ShelfMenuProps {
 // the mobile user menu's Shelf section.
 const ShelfMenuImpl: React.FC<ShelfMenuProps> = ({
   iconOnly = false,
+  showLabel = false,
   openUpwards = false,
 }) => {
   const { theme } = useThemeStore();
@@ -51,24 +54,65 @@ const ShelfMenuImpl: React.FC<ShelfMenuProps> = ({
     : "All shelves";
 
   const trigger = iconOnly ? (
-    <Tooltip title={`Shelf: ${buttonLabel}`}>
-      <IconButton
+    showLabel ? (
+      <Button
         onClick={handleOpen}
         size="small"
+        variant="text"
+        color="inherit"
+        startIcon={<ShelvesIcon fontSize="small" />}
         aria-label="Select shelf"
         aria-haspopup="menu"
         sx={{
-          p: 0.75,
-          borderRadius: 1.5,
+          textTransform: "none",
+          fontWeight: 500,
+          fontSize: theme.typography.body1.fontSize,
           color: theme.palette.text.primary,
+          px: 0.75,
+          minWidth: 0,
+          maxWidth: "100%",
+          borderRadius: 1.5,
+          backgroundColor: "transparent",
           "&:hover": {
             backgroundColor: theme.palette.action.hover,
           },
+          "& .MuiButton-startIcon": {
+            mr: 0.5,
+            ml: 0,
+          },
         }}
       >
-        <ShelvesIcon fontSize="small" />
-      </IconButton>
-    </Tooltip>
+        <Box
+          component="span"
+          sx={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {buttonLabel}
+        </Box>
+      </Button>
+    ) : (
+      <Tooltip title={`Shelf: ${buttonLabel}`}>
+        <IconButton
+          onClick={handleOpen}
+          size="small"
+          aria-label="Select shelf"
+          aria-haspopup="menu"
+          sx={{
+            p: 0.75,
+            borderRadius: 1.5,
+            color: theme.palette.text.primary,
+            "&:hover": {
+              backgroundColor: theme.palette.action.hover,
+            },
+          }}
+        >
+          <ShelvesIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    )
   ) : (
     <Button
       onClick={handleOpen}
