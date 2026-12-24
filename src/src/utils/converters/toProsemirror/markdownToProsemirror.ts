@@ -1,5 +1,6 @@
 import { Editor, type JSONContent } from "@tiptap/react";
 import {
+  normalizeBlockNodesInParagraphs,
   normalizeListInCells,
   normalizeTables,
 } from "../../../components/Editor/jsonNormalization";
@@ -15,6 +16,12 @@ export function markdownToProsemirror(
 ): JSONContent {
   const pmDoc = editor.storage.markdown.manager.parse(markdown);
   const tableNormalized = normalizeTables(pmDoc);
-  const normalizedDoc = normalizeListInCells(tableNormalized);
-  return normalizedDoc;
+  const listNormalized = normalizeListInCells(tableNormalized);
+  // Marked keeps an image inline when text follows without a blank
+  // line (`![](url)\ntext`). CustomImage is a block node, so lift it
+  // (and any other schema block nodes) out of paragraphs to keep the
+  // document valid for `setContent` and Y.Doc seeding.
+  return normalizeBlockNodesInParagraphs(listNormalized, (type) => {
+    return Boolean(editor.schema.nodes[type]?.isBlock);
+  });
 }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { normalizeTableCell, normalizeTables } from "./jsonNormalization";
+import {
+  normalizeBlockNodesInParagraphs,
+  normalizeTableCell,
+  normalizeTables,
+} from "./jsonNormalization";
 
 describe("normalizeTableCell", () => {
   it("extracts image from paragraph", () => {
@@ -254,5 +258,74 @@ describe("normalizeTables", () => {
         },
       ],
     });
+  });
+});
+
+describe("normalizeBlockNodesInParagraphs", () => {
+  const isBlockType = (type: string) => type === "image";
+
+  it("lifts an image followed by text without a blank line into blocks", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "image", attrs: { src: "/api/attachments/image?key=abc" } },
+            { type: "text", text: "\nb" },
+          ],
+        },
+      ],
+    };
+
+    expect(normalizeBlockNodesInParagraphs(doc, isBlockType)).toEqual({
+      type: "doc",
+      content: [
+        { type: "image", attrs: { src: "/api/attachments/image?key=abc" } },
+        { type: "paragraph", content: [{ type: "text", text: "b" }] },
+      ],
+    });
+  });
+
+  it("splits text-image-text paragraphs into paragraph, image, paragraph", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "before\n" },
+            { type: "image", attrs: { src: "http://x/a.png" } },
+            { type: "text", text: "\nafter" },
+          ],
+        },
+      ],
+    };
+
+    expect(normalizeBlockNodesInParagraphs(doc, isBlockType)).toEqual({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "before" }] },
+        { type: "image", attrs: { src: "http://x/a.png" } },
+        { type: "paragraph", content: [{ type: "text", text: "after" }] },
+      ],
+    });
+  });
+
+  it("leaves inline nodes inside paragraphs untouched", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "see " },
+            { type: "noteReference", attrs: { target: "n1" } },
+          ],
+        },
+      ],
+    };
+
+    expect(normalizeBlockNodesInParagraphs(doc, isBlockType)).toEqual(doc);
   });
 });

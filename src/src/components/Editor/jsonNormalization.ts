@@ -435,3 +435,257 @@ export function normalizeListInCells(node: JSONContent): JSONContent {
 
   return normalized;
 }
+
+/**
+ * True when a text node contains nothing but line breaks.
+ *
+ * Marked emits soft line breaks as literal `\n` inside text tokens, so
+ * a split inline run can end up containing only `"\n"`, which should be
+ * discarded instead of producing an empty paragraph.
+ *
+ * Example:
+ *   isNewlineOnly("\r\n") // true
+ *   isNewlineOnly("\nb")  // false
+ */
+function isNewlineOnly(text: string): boolean {
+  return /^[\r\n]*$/.test(text);
+}
+
+/**
+ * Removes one leading or trailing soft-break newline from the edge text
+ * node of a paragraph run. Works on a shallow copy, never the input.
+ *
+ * When a block node is lifted out of a paragraph, Markdown's soft break
+ * around it stays on the adjacent text (`"before\n"` + image +
+ * `"\nafter"`). Those boundary newlines belong to the block boundary,
+ * not to the surrounding paragraphs, so they are trimmed. If trimming
+ * leaves a newline-only text node, that whole node is removed.
+ *
+ * Examples:
+ *   trimBoundaryNewlines([{ type: "text", text: "\nb" }], "start")
+ *     => [{ type: "text", text: "b" }]
+ *
+ *   trimBoundaryNewlines([{ type: "text", text: "before\n" }], "end")
+ *     => [{ type: "text", text: "before" }]
+ *
+ *   trimBoundaryNewlines([{ type: "text", text: "\n" }], "end")
+ *     => []
+ */
+function trimBoundaryNewlines(
+  content: JSONContent[],
+  edge: "start" | "end",
+): JSONContent[] {
+  const out = content.map((node) => ({ ...node }));
+  const index = edge === "start" ? 0 : out.length - 1;
+  const candidate = out[index];
+  if (
+    !candidate ||
+    candidate.type !== "text" ||
+    typeof candidate.text !== "string"
+  ) {
+    return out;
+  }
+  const trimmed =
+    edge === "start"
+      ? candidate.text.replace(/^\r?\n/, "")
+      : candidate.text.replace(/\r?\n$/, "");
+  if (isNewlineOnly(trimmed)) {
+    out.splice(index, 1);
+    return out;
+  }
+  candidate.text = trimmed;
+  return out;
+}
+
+/**
+ * True when any direct child of `node` is a block node according to the
+ * caller's schema-aware `isBlockType` predicate.
+ *
+ * Used to decide whether a `paragraph` actually contains illegal block
+ * content that needs lifting. Inline atoms such as `noteReference` or
+ * `statusIcon` return false and stay inside the paragraph.
+ *
+ * Example (with `isBlockType = type => type === "image"`):
+ *   hasBlockChild(paragraph([image]), isBlockType)                // true
+ *   hasBlockChild(paragraph([text, noteReference]), isBlockType)  // false
+ */
+function hasBlockChild(
+  node: JSONContent,
+  isBlockType: (type: string) => boolean,
+): boolean {
+  return (node.content ?? []).some(
+    (child) => typeof child.type === "string" && isBlockType(child.type),
+  );
+}
+
+/**
+ * Recursively normalizes a container's child list, splitting any
+ * paragraph that contains block-level children into separate block
+ * siblings.
+ *
+ * This is the core of `normalizeBlockNodesInParagraphs`. Given a
+ * paragraph's children, it walks them in order and builds:
+ *
+ *   - one `paragraph` for each contiguous run of inline children, and
+ *   - one standalone node for each block child encountered.
+ *
+ * Boundary soft-break newlines next to a lifted block are trimmed (see
+ * `trimBoundaryNewlines`) so `image + "\nb"` becomes
+ * `[image, paragraph("b")]`, not `[image, paragraph("\nb")]`.
+ *
+ * Example (with `isBlockType = type => type === "image"`):
+ *
+ *   Input paragraph children:
+ *     [text("before\n"), image, text("\nafter")]
+ *
+ *   Output siblings:
+ *     [
+ *       paragraph([text("before")]),
+ *       image,
+ *       paragraph([text("after")]),
+ *     ]
+ *
+ * Other node types are recursed into via `normalizeNode`, so blocks
+ * nested in lists, blockquotes, table cells, etc. are handled too.
+ */
+function normalizeNodeContent(
+  children: JSONContent[],
+  isBlockType: (type: string) => boolean,
+): JSONContent[] {
+  const out: JSONContent[] = [];
+
+  for (const child of children) {
+    if (
+      child.type === "paragraph" &&
+      hasBlockChild(child, isBlockType)
+    ) {
+      // Markdown wraps block nodes like `image` in a paragraph when the
+      // image is followed/preceded by text without a blank line. Tiptap
+      // stores images as block nodes, so an image inside a paragraph is
+      // invalid and gets dropped when syncing into Y.Doc. Lift the
+      // block node out and wrap the surrounding inline runs in their
+      // own paragraphs.
+      let inlineRun: JSONContent[] = [];
+      const flushInline = () => {
+        if (inlineRun.length === 0) return;
+        const trimmed = trimBoundaryNewlines(inlineRun, "end");
+        if (trimmed.length > 0) {
+          out.push({
+            ...child,
+            content: trimmed.map((node) => normalizeNode(node, isBlockType)),
+          });
+        }
+        inlineRun = [];
+      };
+
+      for (const paragraphChild of child.content ?? []) {
+        if (
+          typeof paragraphChild.type === "string" &&
+          isBlockType(paragraphChild.type)
+        ) {
+          flushInline();
+          out.push(normalizeNode(paragraphChild, isBlockType));
+        } else {
+          inlineRun.push(paragraphChild);
+        }
+      }
+      // Trim a leading soft-break newline from the first inline run.
+      if (out.length > 0 && inlineRun.length > 0) {
+        inlineRun = trimBoundaryNewlines(inlineRun, "start");
+      }
+      flushInline();
+      continue;
+    }
+
+    out.push(normalizeNode(child, isBlockType));
+  }
+
+  return out;
+}
+
+/**
+ * Recursively normalizes a single JSON node by normalizing its children
+ * through `normalizeNodeContent`.
+ *
+ * A node without `content` (text, atom, image, etc.) is returned as-is;
+ * a container returns a new object with the normalized child list.
+ *
+ * Example (with `isBlockType = type => type === "image"`):
+ *
+ *   Input:
+ *     doc([paragraph([image, text("\nb")])])
+ *
+ *   Result:
+ *     doc([image, paragraph([text("b")])])
+ */
+function normalizeNode(
+  node: JSONContent,
+  isBlockType: (type: string) => boolean,
+): JSONContent {
+  if (!node.content) return node;
+  return {
+    ...node,
+    content: normalizeNodeContent(node.content, isBlockType),
+  };
+}
+
+/**
+ * Lifts block-level nodes out of paragraphs anywhere in the document.
+ *
+ * Markdown has no distinction between inline and block images: `marked`
+ * lexes `![](url)` as an inline image token inside a paragraph token.
+ * Tiptap's `CustomImage` is a block node, so leaving it inside a
+ * paragraph produces invalid ProseMirror JSON. When that JSON is synced
+ * into a Y.Doc via `prosemirrorJSONToYXmlFragment`, the invalid content
+ * is dropped and the editor appears blank.
+ *
+ * This normalizer walks the document recursively and splits any
+ * paragraph that contains block children into a sequence of standalone
+ * block nodes and paragraphs containing the surrounding inline runs.
+ * `isBlockType` is supplied by the caller (usually backed by the live
+ * ProseMirror schema) so inline atoms such as `noteReference`,
+ * `statusIcon`, or `svgLink` are preserved inside their paragraph.
+ *
+ * Examples (with `isBlockType = type => schema.nodes[type]?.isBlock`, so
+ * `image` is a block and `noteReference` is inline):
+ *
+ *   1. Image followed by text without a blank line:
+ *
+ *      Input Markdown:
+ *        ![](/api/attachments/image?key=abc)
+ *        b
+ *
+ *      Parsed (invalid) JSON:
+ *        doc([paragraph([image, text("\nb")])])
+ *
+ *      Result:
+ *        doc([image, paragraph([text("b")])])
+ *
+ *   2. Text, image, text all in one paragraph:
+ *
+ *      Input JSON:
+ *        doc([paragraph([text("before\n"), image, text("\nafter")])])
+ *
+ *      Result:
+ *        doc([
+ *          paragraph([text("before")]),
+ *          image,
+ *          paragraph([text("after")]),
+ *        ])
+ *
+ *   3. Inline nodes stay in place:
+ *
+ *      Input JSON:
+ *        doc([paragraph([text("see "), noteReference])])
+ *
+ *      Result: unchanged.
+ *
+ * The function is pure: it returns new JSON objects and never mutates
+ * the input tree.
+ */
+export function normalizeBlockNodesInParagraphs(
+  node: JSONContent,
+  isBlockType: (type: string) => boolean,
+): JSONContent {
+  return normalizeNode(node, isBlockType);
+}

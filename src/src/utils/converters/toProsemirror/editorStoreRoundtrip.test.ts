@@ -126,6 +126,28 @@ describe("useActiveNoteStore.setContent", () => {
   });
 });
 
+describe("useActiveNoteStore.setContent (image followed by text)", () => {
+  it("keeps a markdown image and the next line when syncing through a Y.Doc", async () => {
+    const ydoc = new Y.Doc();
+    const editor = makeEditor(ydoc);
+    useActiveNoteStore.setState({ editor, ydoc });
+
+    const markdown = [
+      "![](/api/attachments/image?width=720&format=webp&key=attachments%252F0153f56e-bf52-49f3-95e0-56282af27018)",
+      "b",
+    ].join("\n");
+
+    useActiveNoteStore.getState().setContent(markdown, true);
+    await Promise.resolve();
+
+    const json = editor.getJSON();
+    expect(json.content?.[0]?.type).toBe("image");
+    expect(json.content?.[1]?.type).toBe("paragraph");
+    expect(editor.getMarkdown()).toContain("![](");
+    expect(editor.getMarkdown()).toContain("b");
+  });
+});
+
 describe("useActiveNoteStore.seedSourceMarkdown", () => {
   it("lets the note load into the editor when it resolves after mount (cache miss)", async () => {
     // Cache-miss ordering: the editor mounts while `useNote` is still
