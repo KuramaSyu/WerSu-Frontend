@@ -71,6 +71,13 @@ export enum FeatureFlagName {
   DisableBlur = "DisableBlur",
   /** Keep image-derived theme colours but never paint the source image. */
   IgnoreBackgroundImage = "IgnoreBackgroundImage",
+  /**
+   * Master opt-in switch for long-press keyboard shortcuts. When off,
+   * only Escape long-press actions stay active (plus combo shortcuts).
+   * When on, the per-shortcut selections configured in Settings >
+   * Shortcuts apply.
+   */
+  LongPressShortcuts = "LongPressShortcuts",
 }
 
 const FEATURE_FLAG_NAMES = Object.values(FeatureFlagName);
@@ -93,6 +100,7 @@ const DEFAULT_FEATURE_FLAGS: Record<FeatureFlagName, boolean> = {
   [FeatureFlagName.ReduceMotion]: false,
   [FeatureFlagName.DisableBlur]: false,
   [FeatureFlagName.IgnoreBackgroundImage]: false,
+  [FeatureFlagName.LongPressShortcuts]: false,
 };
 
 const isBooleanRecord = (value: unknown): value is Record<string, boolean> =>

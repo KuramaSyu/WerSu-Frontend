@@ -1,9 +1,12 @@
 import React from "react";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Button, Stack, Typography } from "@mui/material";
 import KeyboardIcon from "@mui/icons-material/Keyboard";
+import SettingsIcon from "@mui/icons-material/Settings";
+import { useNavigate } from "react-router-dom";
 import { PanelSection } from "../../../components/Panels/PanelSection";
 import { KeyboardShortcut } from "../../../utils/renderShortcut";
 import { useEditorModeShortcuts } from "./useEditorModeShortcuts";
+
 
 /**
  * Right-rail reference for the editor's hold-to-run shortcuts. Rows
@@ -12,6 +15,7 @@ import { useEditorModeShortcuts } from "./useEditorModeShortcuts";
  */
 export const EditorShortcutsPanel: React.FC = () => {
   const { shortcuts } = useEditorModeShortcuts();
+  const navigate = useNavigate();
 
   return (
     <PanelSection
@@ -34,13 +38,22 @@ export const EditorShortcutsPanel: React.FC = () => {
           >
             <KeyboardShortcut shortcut={shortcut.keyLabel ?? shortcut.key} />
             <Typography variant="caption" color="text.secondary">
-              long
+              {shortcut.optIn ? "opt-in" : "long"}
             </Typography>
             <Typography variant="body2" sx={{ ml: "auto", textAlign: "right" }}>
               {shortcut.label}
             </Typography>
           </Box>
         ))}
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<SettingsIcon fontSize="small" />}
+          onClick={() => navigate("/settings?cat=shortcuts")}
+          sx={{ alignSelf: "flex-start" }}
+        >
+          Go to settings
+        </Button>
       </Stack>
     </PanelSection>
   );

@@ -126,6 +126,11 @@ const storeSpecs: Record<string, StoreSpec> = {
       (mod as { useShortcutModifierStore?: StoreHandle })
         .useShortcutModifierStore,
   },
+  shortcutOptIn: {
+    module: () => import("../zustand/useShortcutOptInStore"),
+    pick: (mod) =>
+      (mod as { useShortcutOptInStore?: StoreHandle }).useShortcutOptInStore,
+  },
   topBar: {
     module: () => import("../zustand/useTopBarStore"),
     pick: (mod) => (mod as { useTopBarStore?: StoreHandle }).useTopBarStore,
@@ -200,6 +205,7 @@ beforeEach(async () => {
         "shelfWidth",
         "featureFlags",
         "shortcutModifier",
+        "shortcutOptIn",
         "topBar",
         "selectedShelf",
         "publicUser",

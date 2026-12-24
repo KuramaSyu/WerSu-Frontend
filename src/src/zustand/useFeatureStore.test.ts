@@ -64,6 +64,13 @@ describe("useFeatureStore", () => {
     ).toBe(false);
   });
 
+  it("LongPressShortcuts defaults to false", () => {
+    useFeatureStore.getState().resetFlags();
+    expect(
+      useFeatureStore.getState().flags[FeatureFlagName.LongPressShortcuts],
+    ).toBe(false);
+  });
+
   it("FlatLayout defaults to true", () => {
     useFeatureStore.getState().resetFlags();
     expect(useFeatureStore.getState().flags[FeatureFlagName.FlatLayout]).toBe(

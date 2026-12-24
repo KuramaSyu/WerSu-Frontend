@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Box, Button } from "@mui/material";
 import KeyboardIcon from "@mui/icons-material/Keyboard";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Modal } from "../../components/Modal";
 import { getRelevantShortcutPageIds } from "../../config/shortcuts";
 import { useEditorSettings } from "../../zustand/useEditorSettings";
@@ -33,6 +33,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({
   hiddenShortcutIds,
 }) => {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [showAll, setShowAll] = useState(false);
   const viewMode = useEditorSettings((s) => s.viewMode);
   const editMode = useEditorSettings((s) => s.editMode);
@@ -60,6 +61,10 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({
             pageIds={showAll ? undefined : relevantPageIds}
             state={showAll ? undefined : editorState}
             hiddenIds={showAll ? undefined : hiddenShortcutIds}
+            onGoToSettings={() => {
+              onClose();
+              navigate("/settings?cat=shortcuts");
+            }}
           />
         </Box>
       </Modal.Body>

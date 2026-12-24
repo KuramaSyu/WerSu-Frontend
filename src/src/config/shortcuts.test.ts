@@ -3,7 +3,10 @@ import {
   getRelevantShortcutPageIds,
   getShortcutPageIdForPath,
   hasLocalEscapeOverride,
+  isOptInShortcut,
+  isShortcutEnabled,
   matchesShortcutPath,
+  type ShortcutConfig,
 } from "./shortcuts";
 
 describe("matchesShortcutPath", () => {
@@ -78,5 +81,42 @@ describe("hasLocalEscapeOverride", () => {
   it("is false on pages without a local Escape or with no page", () => {
     expect(hasLocalEscapeOverride("home", state("rich", true))).toBe(false);
     expect(hasLocalEscapeOverride(null, state("rich", true))).toBe(false);
+  });
+});
+
+describe("opt-in shortcuts", () => {
+  const base: ShortcutConfig = {
+    id: "note.openSource",
+    label: "Open source editor",
+    key: "s",
+    hold: true,
+    optIn: true,
+  };
+
+  it("opt-in shortcuts stay disabled until their id is in the list", () => {
+    expect(isOptInShortcut(base)).toBe(true);
+    expect(isShortcutEnabled(base, [])).toBe(false);
+    expect(isShortcutEnabled(base, [base.id])).toBe(true);
+  });
+
+  it("Escape and non-opt-in shortcuts are always enabled", () => {
+    const escape: ShortcutConfig = {
+      id: "note.leaveSource",
+      label: "Leave source editor",
+      key: "Escape",
+      hold: true,
+      optIn: true,
+    };
+    expect(isOptInShortcut(escape)).toBe(false);
+    expect(isShortcutEnabled(escape, [])).toBe(true);
+
+    const alwaysOn: ShortcutConfig = {
+      id: "global.shortcutsModal",
+      label: "Keyboard shortcuts",
+      combo: "ctrl+/",
+      hold: false,
+    };
+    expect(isOptInShortcut(alwaysOn)).toBe(false);
+    expect(isShortcutEnabled(alwaysOn, [])).toBe(true);
   });
 });

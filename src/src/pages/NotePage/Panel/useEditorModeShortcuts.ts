@@ -7,9 +7,12 @@ import type { HoldKeyAction } from "../../../hooks/useKeyHold";
 import {
   getShortcutPage,
   isComboShortcut,
+  isOptInShortcut,
+  isShortcutEnabled,
   matchesShortcutState,
   type ShortcutState,
 } from "../../../config/shortcuts";
+import { useEffectiveShortcutOptInIds } from "../../../zustand/useShortcutOptInStore";
 
 /** Page id in `config/shortcuts.json` that this hook resolves. */
 const PAGE_ID = "note";
@@ -21,6 +24,12 @@ const PAGE_ID = "note";
  */
 export interface EditorShortcut extends HoldKeyAction {
   available: boolean;
+  /** True when the action requires an explicit opt-in to become active. */
+  optIn: boolean;
+  /** True while the user has opted this shortcut in. */
+  optedIn: boolean;
+  /** True when the shortcut is both applicable and opted in. */
+  enabled: boolean;
 }
 
 export interface EditorModeShortcuts {
@@ -69,6 +78,7 @@ export function useEditorModeShortcuts(
   const getContent = useActiveNoteStore((s) => s.getContent);
   const setContent = useActiveNoteStore((s) => s.setContent);
   const readOnly = useViewConfig((s) => s.config.readOnly);
+  const optedInIds = useEffectiveShortcutOptInIds();
 
   const leaveSource = useCallback(() => {
     // Read the markdown on demand rather than subscribing: this hook is
@@ -123,23 +133,33 @@ export function useEditorModeShortcuts(
     const state: ShortcutState = { viewMode, editMode, readOnly };
     return page.shortcuts
       .filter((shortcut) => !isComboShortcut(shortcut))
-      .map((shortcut) => ({
-        key: shortcut.key ?? "",
-        keyLabel: shortcut.keyLabel,
-        label: shortcut.label,
-        // A tap action fires as soon as the key goes down.
-        duration: shortcut.hold === false ? 0 : undefined,
-        allowInTextFields: shortcut.allowInTextFields,
-        available: matchesShortcutState(shortcut.when, state),
-        onTrigger: handlers[shortcut.id] ?? (() => undefined),
-      }));
-  }, [viewMode, editMode, readOnly, handlers]);
+      .map((shortcut) => {
+        const optIn = isOptInShortcut(shortcut);
+        const optedIn = !optIn || optedInIds.includes(shortcut.id);
+        const available = matchesShortcutState(shortcut.when, state);
+        return {
+          id: shortcut.id,
+          key: shortcut.key ?? "",
+          keyLabel: shortcut.keyLabel,
+          label: shortcut.label,
+          // A tap action fires as soon as the key goes down.
+          duration: shortcut.hold === false ? 0 : undefined,
+          allowInTextFields: shortcut.allowInTextFields,
+          available,
+          optIn,
+          optedIn,
+          enabled: available && isShortcutEnabled(shortcut, optedInIds),
+          onTrigger: handlers[shortcut.id] ?? (() => undefined),
+        };
+      });
+  }, [viewMode, editMode, readOnly, handlers, optedInIds]);
 
   const actions = useMemo<HoldKeyAction[]>(
     () =>
       shortcuts
-        .filter((shortcut) => shortcut.available)
+        .filter((shortcut) => shortcut.enabled)
         .map((shortcut) => ({
+          id: shortcut.id,
           key: shortcut.key,
           keyLabel: shortcut.keyLabel,
           label: shortcut.label,

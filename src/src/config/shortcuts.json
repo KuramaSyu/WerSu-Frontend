@@ -10,7 +10,9 @@
         "keyLabel": "ESC",
         "hold": true,
         "allowInTextFields": true,
-        "when": { "viewMode": "source" }
+        "when": {
+          "viewMode": "source"
+        }
       },
       {
         "id": "note.enterInsert",
@@ -18,7 +20,11 @@
         "key": "i",
         "keyLabel": "I",
         "hold": true,
-        "when": { "editMode": false, "readOnly": false }
+        "when": {
+          "editMode": false,
+          "readOnly": false
+        },
+        "optIn": true
       },
       {
         "id": "note.leaveInsert",
@@ -27,7 +33,11 @@
         "keyLabel": "ESC",
         "hold": true,
         "allowInTextFields": true,
-        "when": { "editMode": true, "readOnly": false, "viewMode": "rich" }
+        "when": {
+          "editMode": true,
+          "readOnly": false,
+          "viewMode": "rich"
+        }
       },
       {
         "id": "note.openSource",
@@ -35,28 +45,34 @@
         "key": "s",
         "keyLabel": "S",
         "hold": true,
-        "when": { "viewMode": "rich" }
+        "when": {
+          "viewMode": "rich"
+        },
+        "optIn": true
       },
       {
         "id": "note.widthNormal",
         "label": "Normal width",
         "key": "n",
         "keyLabel": "N",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "note.widthWide",
         "label": "Wide width",
         "key": "w",
         "keyLabel": "W",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "note.widthFull",
         "label": "Full width",
         "key": "f",
         "keyLabel": "F",
-        "hold": true
+        "hold": true,
+        "optIn": true
       }
     ]
   },
@@ -69,7 +85,8 @@
         "label": "Search",
         "key": "k",
         "keyLabel": "K",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "global.searchCombo",
@@ -83,21 +100,24 @@
         "label": "Go home",
         "key": "h",
         "keyLabel": "H",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "global.toggleLeftRail",
         "label": "Toggle left panel",
         "key": "<",
         "keyLabel": "<",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "global.toggleRightRail",
         "label": "Toggle right panel",
         "key": ">",
         "keyLabel": ">",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "global.back",
@@ -125,14 +145,16 @@
         "label": "New book",
         "key": "b",
         "keyLabel": "B",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "home.newNote",
         "label": "New note",
         "key": "n",
         "keyLabel": "N",
-        "hold": true
+        "hold": true,
+        "optIn": true
       }
     ]
   },
@@ -145,21 +167,24 @@
         "label": "New chapter",
         "key": "c",
         "keyLabel": "C",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "directory.newNote",
         "label": "New note",
         "key": "n",
         "keyLabel": "N",
-        "hold": true
+        "hold": true,
+        "optIn": true
       },
       {
         "id": "directory.edit",
         "label": "Edit this book or chapter",
         "key": "e",
         "keyLabel": "E",
-        "hold": true
+        "hold": true,
+        "optIn": true
       }
     ]
   }

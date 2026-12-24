@@ -3,9 +3,11 @@ import type { HoldKeyAction } from "./useKeyHold";
 import {
   getShortcutPage,
   isComboShortcut,
+  isShortcutEnabled,
   matchesShortcutState,
   type ShortcutState,
 } from "../config/shortcuts";
+import { useEffectiveShortcutOptInIds } from "../zustand/useShortcutOptInStore";
 
 /** Runtime state a page-level `when` condition can reference. */
 const DEFAULT_STATE: ShortcutState = {
@@ -32,12 +34,14 @@ export function usePageHoldShortcuts(
   useEffect(() => {
     handlersRef.current = handlers;
   });
+  const optedInIds = useEffectiveShortcutOptInIds();
 
   return useMemo(() => {
     const page = getShortcutPage(pageId);
     if (!page) return [];
     return page.shortcuts
       .filter((shortcut) => !isComboShortcut(shortcut))
+      .filter((shortcut) => isShortcutEnabled(shortcut, optedInIds))
       .filter((shortcut) => matchesShortcutState(shortcut.when, DEFAULT_STATE))
       .map<HoldKeyAction>((shortcut) => ({
         id: shortcut.id,
@@ -49,5 +53,5 @@ export function usePageHoldShortcuts(
         allowInTextFields: shortcut.allowInTextFields,
         onTrigger: () => handlersRef.current[shortcut.id]?.(),
       }));
-  }, [pageId]);
+  }, [pageId, optedInIds]);
 }

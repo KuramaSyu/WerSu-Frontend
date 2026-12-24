@@ -1,16 +1,20 @@
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Button, Stack, Typography } from "@mui/material";
 import KeyboardIcon from "@mui/icons-material/Keyboard";
+import SettingsIcon from "@mui/icons-material/Settings";
+import { useNavigate } from "react-router-dom";
 import { PanelSection } from "../../components/Panels/PanelSection";
 import { KeyboardShortcut } from "../../utils/renderShortcut";
 import {
   describeShortcutState,
   isComboShortcut,
+  isOptInShortcut,
   matchesShortcutState,
   shortcutConfig,
   shortcutDisplayKey,
   type ShortcutPageConfig,
   type ShortcutState,
 } from "../../config/shortcuts";
+
 
 export interface ShortcutsListProps {
   /**
@@ -26,6 +30,8 @@ export interface ShortcutsListProps {
   state?: ShortcutState;
   /** Shortcut ids to omit regardless of page/state. */
   hiddenIds?: string[];
+  /** Override navigating to the shortcut settings page (e.g. close a modal). */
+  onGoToSettings?: () => void;
 }
 
 /**
@@ -41,7 +47,13 @@ export const ShortcutsList: React.FC<ShortcutsListProps> = ({
   pageIds,
   state,
   hiddenIds,
+  onGoToSettings,
 }) => {
+  const navigate = useNavigate();
+  const handleGoToSettings =
+    onGoToSettings ??
+    (() => navigate("/settings?cat=shortcuts"));
+
   const pages: Array<[string, ShortcutPageConfig]> = pageIds
     ? pageIds.flatMap((id) => {
         const page = shortcutConfig[id];
@@ -51,6 +63,16 @@ export const ShortcutsList: React.FC<ShortcutsListProps> = ({
 
   return (
     <Stack spacing={2}>
+      <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<SettingsIcon fontSize="small" />}
+          onClick={handleGoToSettings}
+        >
+          Go to settings
+        </Button>
+      </Box>
       {pages.map(([pageId, page]) => {
         const shortcuts = page.shortcuts
           .filter((shortcut) => !hiddenIds?.includes(shortcut.id))
@@ -82,6 +104,11 @@ export const ShortcutsList: React.FC<ShortcutsListProps> = ({
                   {!isComboShortcut(shortcut) && shortcut.hold !== false && (
                     <Typography variant="caption" color="text.secondary">
                       long
+                    </Typography>
+                  )}
+                  {isOptInShortcut(shortcut) && (
+                    <Typography variant="caption" color="text.secondary">
+                      opt-in
                     </Typography>
                   )}
                   <Typography variant="body2">{shortcut.label}</Typography>

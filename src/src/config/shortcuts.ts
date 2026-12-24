@@ -30,6 +30,12 @@ export interface ShortcutConfig {
   hold?: boolean;
   /** Whether the hold also arms while a text field has focus. */
   allowInTextFields?: boolean;
+  /**
+   * When true, the long-press shortcut stays inactive until the user
+   * explicitly opts in (persisted in `useShortcutOptInStore`). Escape
+   * actions are never gated this way so leaving a mode always works.
+   */
+  optIn?: boolean;
   /** State conditions under which the shortcut is active. */
   when?: ShortcutWhen;
 }
@@ -59,6 +65,41 @@ export function isComboShortcut(shortcut: ShortcutConfig): boolean {
 /** The chip text rendered for a shortcut (combo, label, or key). */
 export function shortcutDisplayKey(shortcut: ShortcutConfig): string {
   return shortcut.combo ?? shortcut.keyLabel ?? shortcut.key ?? "";
+}
+
+/**
+ * True when a shortcut is a long-press action that needs explicit
+ * opt-in before it goes live. Escape shortcuts are always active; combos
+ * and tap shortcuts are unaffected.
+ */
+export function isOptInShortcut(shortcut: ShortcutConfig): boolean {
+  if (shortcut.optIn !== true) return false;
+  if (isComboShortcut(shortcut)) return false;
+  if (shortcut.hold === false) return false;
+  if (shortcut.key === "Escape") return false;
+  return true;
+}
+
+/**
+ * True when a shortcut should be wired up at runtime. Non-opt-in
+ * shortcuts (notably Escape) always run; opt-in shortcuts only run while
+ * their id is present in the opted-in list.
+ */
+export function isShortcutEnabled(
+  shortcut: ShortcutConfig,
+  optedInIds: readonly string[],
+): boolean {
+  if (!isOptInShortcut(shortcut)) return true;
+  return optedInIds.includes(shortcut.id);
+}
+
+/** Every catalogue id that is an opt-in long-press shortcut. */
+export function getAllOptInShortcutIds(): string[] {
+  return Object.values(shortcutConfig).flatMap((page) =>
+    page.shortcuts
+      .filter(isOptInShortcut)
+      .map((shortcut) => shortcut.id),
+  );
 }
 
 /**

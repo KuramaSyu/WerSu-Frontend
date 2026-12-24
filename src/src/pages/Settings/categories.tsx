@@ -7,6 +7,7 @@ import LockIcon from "@mui/icons-material/Lock";
 import PaletteIcon from "@mui/icons-material/Palette";
 import SearchIcon from "@mui/icons-material/Search";
 import TuneIcon from "@mui/icons-material/Tune";
+import KeyboardIcon from "@mui/icons-material/Keyboard";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import WifiIcon from "@mui/icons-material/Wifi";
 import type { SettingsCategory } from "./types";
@@ -20,6 +21,7 @@ import { DeveloperSection } from "./DeveloperSection";
 import { SearchSection } from "./SearchSection";
 import { NoteVisibilitySection } from "./NoteVisibilitySection";
 import { PersonalizeSection } from "./PersonalizeSection";
+import { ShortcutsSection } from "./ShortcutsSection";
 import { SecuritySection } from "./SecuritySection";
 import { FeatureFlagName, useFeatureStore } from "../../zustand/FeatureStore";
 import { useAppearanceSettings } from "../../zustand/useAppearanceSettings";
@@ -30,6 +32,7 @@ import {
 import { useThemeStore } from "../../zustand/useThemeStore";
 import { useNoteVisibilityStore } from "../../zustand/useNoteVisibilityStore";
 import { usePersonalizationSettings } from "../../zustand/usePersonalizationSettings";
+import { useShortcutOptInStore } from "../../zustand/useShortcutOptInStore";
 
 /** Add new categories here; both the rail and the body read this list. */
 export const settingsCategories: SettingsCategory[] = [
@@ -93,6 +96,19 @@ export const settingsCategories: SettingsCategory[] = [
     settingsContent: <PersonalizeSection />,
     resetLogic: () => {
       usePersonalizationSettings.getState().reset();
+    },
+  },
+  {
+    id: "shortcuts",
+    label: "Shortcuts",
+    description: "Opt in to long-press keyboard shortcuts and configure them.",
+    icon: <KeyboardIcon />,
+    settingsContent: <ShortcutsSection />,
+    resetLogic: () => {
+      useFeatureStore
+        .getState()
+        .setFlag(FeatureFlagName.LongPressShortcuts, false);
+      useShortcutOptInStore.getState().reset();
     },
   },
   {
