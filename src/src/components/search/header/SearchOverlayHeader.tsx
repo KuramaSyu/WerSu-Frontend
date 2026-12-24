@@ -253,7 +253,7 @@ export const SearchOverlayHeader: React.FC<Props> = ({ open = true }) => {
           suggestions={showSuggestions ? suggestions : []}
           selectedIndex={activeIndex}
           onPick={applySuggestion}
-          onHover={(index) => setSelection({ search, index })}
+          onSelectIndex={(index) => setSelection({ search, index })}
         />
       </Box>
       <Stack

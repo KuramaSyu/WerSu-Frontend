@@ -131,6 +131,7 @@ export const SearchResultRow: React.FC<Props> = memo(
       <Box onContextMenu={onContextMenu}>
       <Paper
         data-search-index={index}
+        data-navigation-index={index}
         elevation={0}
         onMouseEnter={() => {
           if (hoverEnabled) onSelect(index);

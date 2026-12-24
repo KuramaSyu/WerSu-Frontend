@@ -33,6 +33,7 @@ import {
   DirectorySearchResult,
   searchDirectories,
 } from "./DirectorySearchResult";
+import { KeyboardNavigationList } from "../../KeyboardNavigationList";
 
 // render the selected row + a tail so arrow-key navigation is smooth
 const RENDER_TAIL = 15;
@@ -76,10 +77,6 @@ export const SearchResultsList: React.FC = () => {
   );
 
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [selectedWith, setSelectedWith] = useState<"mouse" | "keyboard">(
-    "mouse",
-  );
-  const [hoverEnabled, setHoverEnabled] = useState(true);
   const [showGoToTop, setShowGoToTop] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -219,8 +216,7 @@ export const SearchResultsList: React.FC = () => {
     visibleResults.length > 0 ? results.indexOf(visibleResults[0]) : 0;
 
   // stable callbacks so memoized rows can skip re-rendering
-  const handleSelect = useCallback((index: number) => {
-    setSelectedWith("mouse");
+  const handleSelectedIndexChange = useCallback((index: number) => {
     setSelectedIndex(index);
   }, []);
 
@@ -228,62 +224,18 @@ export const SearchResultsList: React.FC = () => {
     result.on_click();
   }, []);
 
+  const handleActivateIndex = useCallback(
+    (index: number) => {
+      const selected = results[index];
+      if (selected) handleActivate(selected);
+      setSearch("");
+    },
+    [results, handleActivate, setSearch],
+  );
+
   const handleLoadMore = useCallback(() => {
     void fetchNextPage();
   }, [fetchNextPage]);
-
-  // scroll the selected row into view when navigating by keyboard
-  useEffect(() => {
-    if (selectedWith !== "keyboard") return;
-    const root = scrollRef.current;
-    if (!root) return;
-    const el = root.querySelector(`[data-search-index="${selectedIndex}"]`);
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [selectedIndex, selectedWith]);
-
-  // Arrow keys move selection, Enter activates the result + clears the
-  // query. Document-scoped, so it must only listen while the overlay is
-  // actually open: on mobile the search drawer stays mounted after its
-  // first open, and an ungated handler would hijack Enter typed in the
-  // note editor and navigate to the previously selected result.
-  useEffect(() => {
-    if (!isDialogOpen) return;
-    /** set selection to keybaord and disable hover if user used keyboard */
-    const upOrDown = () => {
-      setSelectedWith("keyboard");
-      setHoverEnabled(false);
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowDown") {
-        upOrDown();
-        setSelectedIndex((prev) => Math.min(prev + 1, results.length - 1));
-      } else if (e.key === "ArrowUp") {
-        upOrDown();
-        setSelectedIndex((prev) => Math.max(prev - 1, 0));
-      } else if (e.key === "Enter") {
-        const selected = results[selectedIndex];
-        if (selected) handleActivate(selected);
-        setSearch("");
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isDialogOpen, results, selectedIndex, setSearch, handleActivate]);
-
-  // re-enable hover once the user actually moves the mouse
-  useEffect(() => {
-    let lastX = 0;
-    let lastY = 0;
-    const handleMouseMove = (e: MouseEvent) => {
-      const distance = Math.hypot(e.clientX - lastX, e.clientY - lastY);
-      if (distance > 20) setHoverEnabled(true);
-      lastX = e.clientX;
-      lastY = e.clientY;
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, []);
 
   // reset selection to top whenever the query changes
   useEffect(() => {
@@ -322,8 +274,19 @@ export const SearchResultsList: React.FC = () => {
         flexDirection: "column",
       }}
     >
-      <Box
+      <KeyboardNavigationList
         ref={scrollRef}
+        itemCount={results.length}
+        selectedIndex={selectedIndex}
+        onSelectedIndexChange={handleSelectedIndexChange}
+        onActivate={handleActivateIndex}
+        // Document-scoped, so it must only listen while the overlay is
+        // actually open: on mobile the search drawer stays mounted after
+        // its first open, and an ungated handler would hijack Enter typed
+        // in the note editor and navigate to the selected result.
+        keyboardEnabled={isDialogOpen}
+        scrollBlock="center"
+        scrollBehavior="smooth"
         sx={{
           zIndex: 1301,
           flex: 1,
@@ -343,37 +306,39 @@ export const SearchResultsList: React.FC = () => {
           "&::-webkit-scrollbar": { display: "none" },
         }}
       >
-        <Box sx={{ width: "98%" }}>
-          <Stack spacing={1.5}>
-            {visibleResults.map((result, offset) => {
-              const index = visibleStartIndex + offset;
-              return (
-                <SearchResultRow
-                  key={result.get_id()}
-                  result={result}
-                  index={index}
-                  isSelected={index === selectedIndex}
-                  hoverEnabled={hoverEnabled}
-                  onSelect={handleSelect}
-                  onActivate={handleActivate}
-                />
-              );
-            })}
-          </Stack>
+        {({ hoverEnabled, hoverIndex }) => (
+          <Box sx={{ width: "98%" }}>
+            <Stack spacing={1.5}>
+              {visibleResults.map((result, offset) => {
+                const index = visibleStartIndex + offset;
+                return (
+                  <SearchResultRow
+                    key={result.get_id()}
+                    result={result}
+                    index={index}
+                    isSelected={index === selectedIndex}
+                    hoverEnabled={hoverEnabled}
+                    onSelect={hoverIndex}
+                    onActivate={handleActivate}
+                  />
+                );
+              })}
+            </Stack>
 
-          <SearchResultsEmptyState
-            isInitialLoading={isInitialLoading}
-            hasResults={results.length > 0}
-            searchQuery={debouncedSearch}
-          />
+            <SearchResultsEmptyState
+              isInitialLoading={isInitialLoading}
+              hasResults={results.length > 0}
+              searchQuery={debouncedSearch}
+            />
 
-          <InfiniteScrollSentinel
-            hasNextPage={hasNextPage}
-            isFetchingNextPage={isFetchingNextPage}
-            onLoadMore={handleLoadMore}
-          />
-        </Box>
-      </Box>
+            <InfiniteScrollSentinel
+              hasNextPage={hasNextPage}
+              isFetchingNextPage={isFetchingNextPage}
+              onLoadMore={handleLoadMore}
+            />
+          </Box>
+        )}
+      </KeyboardNavigationList>
 
       {/* Back-to-top FAB: fades in after a real scroll, stays hidden
           for short lists and right after opening. */}
