@@ -412,6 +412,7 @@ export const FolderCardView: React.FC<FolderCardViewProps> = ({
           <CompactRelativeTime
             className="folder-card-subtitle"
             value={lastModified}
+            format="full"
             variant={dims.subtitleVariant}
             sx={{
               color: blendWithContrast(

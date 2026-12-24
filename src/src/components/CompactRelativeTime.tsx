@@ -1,6 +1,6 @@
 import { Stack, Typography, type SxProps, type Theme } from "@mui/material";
 import ScheduleIcon from "@mui/icons-material/Schedule";
-import { formatCompactRelativeTime } from "../utils/compactRelativeTime";
+import { formatRelativeTime, type RelativeTimeFormat } from "../utils/compactRelativeTime";
 
 export interface CompactRelativeTimeProps {
   value: string | number | Date;
@@ -9,6 +9,8 @@ export interface CompactRelativeTimeProps {
   color?: React.ComponentProps<typeof Typography>["color"];
   sx?: SxProps<Theme>;
   iconSx?: SxProps<Theme>;
+  /** `compact` renders `3d`; `full` renders `3 days`. Defaults to `compact`. */
+  format?: RelativeTimeFormat;
 }
 
 /**
@@ -23,8 +25,9 @@ export const CompactRelativeTime: React.FC<CompactRelativeTimeProps> = ({
   color,
   sx,
   iconSx,
+  format = "compact",
 }) => {
-  const label = formatCompactRelativeTime(value);
+  const label = formatRelativeTime(value, format);
   if (!label) {
     return null;
   }
