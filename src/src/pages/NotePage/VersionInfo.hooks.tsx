@@ -9,6 +9,7 @@ import type { Note } from "../../api/models/search";
 import useInfoStore, { SnackbarUpdateImpl } from "../../zustand/InfoStore";
 import { useActiveNoteStore } from "../../zustand/editorStore";
 import { getNoteApi } from "../../api/NoteApi";
+import { unwrapLinkedImages } from "../../utils/markdownImages";
 
 // Hook: selection + content for a historical note version.
 // Latest uses the live cache; others fetch via useNoteVersion.
@@ -140,7 +141,7 @@ export function useVersionRestore(noteId: string | undefined): {
         }
 
         setTitle(note.title);
-        replaceContent(content);
+        replaceContent(unwrapLinkedImages(content));
         setMessage(
           new SnackbarUpdateImpl(
             `Showing v${version.version_index}`,

@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/core";
 import { prosemirrorJSONToYXmlFragment } from "@tiptap/y-tiptap";
 import { useEditorSettings } from "./useEditorSettings";
 import { markdownToProsemirror } from "../utils/converters/toProsemirror/markdownToProsemirror";
+import { unwrapLinkedImages } from "../utils/markdownImages";
 import {
   composeNoteContent,
   findNoteHeaderImage,
@@ -279,6 +280,7 @@ export const useActiveNoteStore = create<ActiveNoteState>((set, get) => {
     getContentWithHeader: () => get().getContent(),
 
     setContent: (markdown, force = false) => {
+      markdown = unwrapLinkedImages(markdown);
       const _noteId = get().noteId;
       // A silently-skipped write is the one shape of failure the
       // content-set log cannot show, so the guard exits are logged too.
@@ -432,6 +434,7 @@ export const useActiveNoteStore = create<ActiveNoteState>((set, get) => {
     },
 
     replaceContent: (markdown) => {
+      markdown = unwrapLinkedImages(markdown);
       const editorMarkdown = stripNoteHeaderImage(markdown);
       lastWrittenMarkdown = editorMarkdown;
       set({
