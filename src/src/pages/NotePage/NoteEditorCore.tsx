@@ -67,6 +67,7 @@ import { CollabConflictController } from "./CollabConflictController";
 import { SavedVersionChoiceController } from "./SavedVersionChoiceController";
 import { HoldKeyActionBar } from "../../components/HoldKeyActionBar";
 import { useEditorModeShortcuts } from "./Panel/useEditorModeShortcuts";
+import { useLeaveWriteMode } from "./useLeaveWriteMode";
 import { useNoteWidthMode } from "./Panel/useNoteWidthMode";
 import { useEditorBackdropBlurImage } from "./useEditorBackdropBlurImage";
 import { HeaderImageBanner } from "../../components/HeaderImage/HeaderImageBanner";
@@ -379,7 +380,11 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
   // width shortcuts reuse the toolbar's transition controller so
   // entering/leaving `full` moves the side panels the same way.
   const { setWidthMode } = useNoteWidthMode();
-  const { actions: holdShortcuts } = useEditorModeShortcuts({ setWidthMode });
+  const { requestLeave, dialog: leaveWriteModeDialog } = useLeaveWriteMode();
+  const { actions: holdShortcuts } = useEditorModeShortcuts({
+    setWidthMode,
+    onLeaveWriteMode: requestLeave,
+  });
 
   // Memoized slash command list. Without useMemo the array identity
   // changes per render and retriggers BubbleMenu plugin teardown.
@@ -570,7 +575,12 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
       </Paper>
 
       {/* Floating editor actions */}
-      <InsertSpeedDial editor={editor} sourceMarkdown={sourceMarkdown} />
+      <InsertSpeedDial
+        editor={editor}
+        sourceMarkdown={sourceMarkdown}
+        onLeaveWriteMode={() => void requestLeave()}
+      />
+      {leaveWriteModeDialog}
 
       {/* VS Code-style find/replace. Mounted even when closed so it can
           capture Ctrl/Cmd+F before the browser's native find UI. */}

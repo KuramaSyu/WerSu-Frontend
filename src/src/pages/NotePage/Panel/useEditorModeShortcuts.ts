@@ -38,6 +38,12 @@ export interface EditorModeShortcuts {
 export interface EditorModeShortcutOptions {
   /** Switches the editor width preset (F/W/N shortcuts). */
   setWidthMode?: (mode: NoteWidthMode) => void;
+  /**
+   * Handles leaving write mode (autosave / empty-note prompt). When
+   * omitted the shortcut simply flips the mode, which keeps the
+   * read-only reference panel working without wiring the controller.
+   */
+  onLeaveWriteMode?: () => void;
 }
 
 /**
@@ -54,7 +60,7 @@ export interface EditorModeShortcutOptions {
 export function useEditorModeShortcuts(
   options: EditorModeShortcutOptions = {},
 ): EditorModeShortcuts {
-  const { setWidthMode } = options;
+  const { setWidthMode, onLeaveWriteMode } = options;
   const viewMode = useEditorSettings((s) => s.viewMode);
   const editMode = useEditorSettings((s) => s.editMode);
   const setViewMode = useEditorSettings((s) => s.setViewMode);
@@ -83,7 +89,13 @@ export function useEditorModeShortcuts(
   }, [getContent, setSourceMarkdown, setViewMode]);
 
   const enterInsert = useCallback(() => setWrite(true), [setWrite]);
-  const leaveInsert = useCallback(() => setWrite(false), [setWrite]);
+  const leaveInsert = useCallback(() => {
+    if (onLeaveWriteMode) {
+      onLeaveWriteMode();
+      return;
+    }
+    setWrite(false);
+  }, [onLeaveWriteMode, setWrite]);
 
   // id -> runtime callback. Kept separate from the JSON so the config
   // stays pure data (page, keys, state) that any UI can read.

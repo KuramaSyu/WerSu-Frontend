@@ -18,13 +18,18 @@ export interface SaveBeforeReadDialogProps {
   onSkipSave: () => void;
   /** Close the dialog and stay in edit mode. */
   onCancel: () => void;
+  /** Optional copy overrides so the dialog can be reused for other prompts. */
+  title?: string;
+  message?: string;
+  saveLabel?: string;
+  skipLabel?: string;
+  cancelLabel?: string;
 }
 
 /**
- * Mobile-only prompt shown when the user leaves write mode for read
- * mode. On mobile there is no top bar (and therefore no Save button),
- * so this is the last chance to persist an edited note before the
- * editor returns to its non-editable presentation.
+ * Reusable prompt shown when the user leaves write mode and the note
+ * needs an explicit save decision (for example when its content is
+ * empty). Callers own the save/exit behavior through the callbacks.
  */
 export const SaveBeforeReadDialog: React.FC<SaveBeforeReadDialogProps> = ({
   open,
@@ -32,6 +37,11 @@ export const SaveBeforeReadDialog: React.FC<SaveBeforeReadDialogProps> = ({
   onSave,
   onSkipSave,
   onCancel,
+  title = "Save your changes?",
+  message = "You are about to leave edit mode. Do you want to save your changes first?",
+  saveLabel = "Save",
+  skipLabel = "Don't save",
+  cancelLabel = "Cancel",
 }) => (
   <Dialog
     open={open}
@@ -40,19 +50,16 @@ export const SaveBeforeReadDialog: React.FC<SaveBeforeReadDialogProps> = ({
     fullWidth
     data-testid="save-before-read-dialog"
   >
-    <DialogTitle>Save your changes?</DialogTitle>
+    <DialogTitle>{title}</DialogTitle>
     <DialogContent>
-      <DialogContentText>
-        You are about to leave edit mode. Do you want to save your changes
-        first?
-      </DialogContentText>
+      <DialogContentText>{message}</DialogContentText>
     </DialogContent>
     <DialogActions>
       <Button onClick={onCancel} disabled={saving}>
-        Cancel
+        {cancelLabel}
       </Button>
       <Button onClick={onSkipSave} disabled={saving}>
-        Don't save
+        {skipLabel}
       </Button>
       <Button
         variant="contained"
@@ -62,7 +69,7 @@ export const SaveBeforeReadDialog: React.FC<SaveBeforeReadDialogProps> = ({
           saving ? <CircularProgress size={16} color="inherit" /> : undefined
         }
       >
-        Save
+        {saveLabel}
       </Button>
     </DialogActions>
   </Dialog>

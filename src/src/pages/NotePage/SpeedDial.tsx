@@ -1,13 +1,13 @@
 // Floating editor actions: read/write FAB (or a read-only badge when
 // the view is not writable) and source/rich FAB. Save lives in the
-// desktop top bar; on mobile (no top bar) leaving write mode prompts
-// to save instead.
+// desktop top bar; leaving write mode delegates to the shared
+// leave-write controller (autosave, or prompt when the note is empty).
 //
 // On mobile the two FABs are not rendered on the canvas; instead they
 // register with `useMobileActionsStore` so `MobileBottomBar` shows them
 // as compact icon buttons (see `CreateActions` for the same pattern).
 
-import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useRef } from "react";
 import { Box, Stack, Tooltip, Typography } from "@mui/material";
 import type { TooltipProps } from "@mui/material";
 import CodeIcon from "@mui/icons-material/Code";
@@ -22,19 +22,20 @@ import {
 } from "../../zustand/useMobileActionsStore";
 import { useEditorSettings } from "../../zustand/useEditorSettings";
 import { useViewConfig } from "../../zustand/useViewConfig";
-import { useActiveNoteStore } from "../../zustand/editorStore";
 import { useThemeStore } from "../../zustand/useThemeStore";
+import { useActiveNoteStore } from "../../zustand/editorStore";
 import { useDraftStore } from "../../zustand/useDraftStore";
 import { logRerender } from "./editorRenderLog";
 import ArticleIcon from "@mui/icons-material/Article";
 import { StateFab, type StateFabState } from "../../components/StateFab";
-import { SaveBeforeReadDialog } from "./SaveBeforeReadDialog";
 import { useEditorPreferences } from "../../hooks/useEditorPreferences";
 import { useSourceModeToggle } from "./useSourceModeToggle";
 
 export interface InsertSpeedDialProps {
   editor: Editor | null;
   sourceMarkdown: string;
+  /** Leaves write mode via the shared autosave / prompt controller. */
+  onLeaveWriteMode?: () => void;
 }
 
 // States for the read/write toggle. The FAB shows the *current* mode so
@@ -87,6 +88,7 @@ const fabTooltipSlotProps: TooltipProps["slotProps"] = {
 const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
   editor,
   sourceMarkdown,
+  onLeaveWriteMode,
 }) => {
   logRerender("InsertSpeedDial", {
     hasEditor: !!editor,
@@ -101,57 +103,28 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
   const readOnly = useViewConfig((s) => s.config.readOnly);
   const { isMobile } = useBreakpoint();
   const noteId = useActiveNoteStore((s) => s.noteId);
-  const save = useActiveNoteStore((s) => s.save);
-  const isSaving = useActiveNoteStore((s) => s.isSaving);
-  // Mobile has no top bar, and therefore no Save button, so leaving
-  // write mode prompts for a save instead of silently dropping the
-  // only obvious way back to the persisted note.
-  const [savePromptOpen, setSavePromptOpen] = useState(false);
+  const needsSave = useDraftStore((s) =>
+    noteId ? Boolean(s.drafts[noteId]) : false,
+  );
 
   // Tooltip/aria for the tap action; the FAB itself shows the current state.
   const readWriteLabel = editMode
-    ? "Switch to read mode"
+    ? needsSave
+      ? "Save & switch to view mode"
+      : "Switch to view mode"
     : "Switch to write mode";
 
   const handleReadWriteToggle = useCallback(() => {
     if (!editMode) {
-      // Entering write mode always starts with a clean prompt state.
-      setSavePromptOpen(false);
       setWrite(true);
       return;
     }
-    // Desktop has a Save button in the top bar; mobile does not.
-    if (isMobile && noteId) {
-      setSavePromptOpen(true);
+    if (onLeaveWriteMode) {
+      onLeaveWriteMode();
       return;
     }
     setWrite(false);
-  }, [editMode, isMobile, noteId, setWrite]);
-
-  // Derive the visible state: a mode change from anywhere else
-  // (keyboard, version restore, a route change) closes the prompt
-  // without needing a synchronising effect.
-  const savePromptVisible = savePromptOpen && editMode && isMobile;
-
-  const handleSaveAndRead = useCallback(async () => {
-    const hadDraft = noteId
-      ? Boolean(useDraftStore.getState().drafts[noteId])
-      : false;
-    await save();
-    // A failed save keeps the tracked draft. Stay in edit mode so the
-    // user can retry instead of leaving the prompt and losing the
-    // chance to persist.
-    if (hadDraft && noteId && useDraftStore.getState().drafts[noteId]) {
-      return;
-    }
-    setSavePromptOpen(false);
-    setWrite(false);
-  }, [noteId, save, setWrite]);
-
-  const handleSkipSave = useCallback(() => {
-    setSavePromptOpen(false);
-    setWrite(false);
-  }, [setWrite]);
+  }, [editMode, onLeaveWriteMode, setWrite]);
 
   // Read-only badge: replaces the toggle when the share does not
   // grant write. Desktop gets an extended FAB with the "View only"
@@ -225,15 +198,7 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
   ]);
 
   if (isMobile) {
-    return (
-      <SaveBeforeReadDialog
-        open={savePromptVisible}
-        saving={isSaving}
-        onSave={handleSaveAndRead}
-        onSkipSave={handleSkipSave}
-        onCancel={() => setSavePromptOpen(false)}
-      />
-    );
+    return null;
   }
 
   const bottom = isMobile ? `calc(${M4} + ${MOBILE_BOTTOM_BAR_CLEARANCE})` : M4;
