@@ -19,10 +19,11 @@ const TYPE_LABEL: Record<RestNotesSearchType, string> = {
 };
 
 // (i) indicator shown when the current mode matches the user's
-// chosen default; tooltip links out to Settings.
+// chosen default; tooltip links out to Settings. Memoised because the
+// header re-renders on every keystroke and only `current` matters here.
 export const SearchTypeOverrideHint: React.FC<{
   current: RestNotesSearchType;
-}> = ({ current }) => {
+}> = React.memo(({ current }) => {
   const defaultSearchType = useSearchSettings((s) => s.defaultSearchType);
   const navigate = useNavigate();
 
@@ -81,4 +82,6 @@ export const SearchTypeOverrideHint: React.FC<{
       </Box>
     </Tooltip>
   );
-};
+});
+
+SearchTypeOverrideHint.displayName = "SearchTypeOverrideHint";

@@ -51,7 +51,7 @@ interface SearchFilterState {
 
 const ROOT_DIR_ID = "root";
 
-export const SEARCH_DEBOUNCE_DELAY_MS = 125;
+export const SEARCH_DEBOUNCE_DELAY_MS = 300;
 
 export const ROOT_SENTINEL_ID = ROOT_DIR_ID;
 

@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -76,6 +77,13 @@ export const SearchResultsList: React.FC = () => {
     (state) => state.directories,
   );
 
+  // Rendering results (fuzzy directory matching, highlight extraction, row
+  // re-renders) can be expensive. Keep the input's urgent update path fast by
+  // deferring the list's view of the query / notes so React can yield and
+  // process the next keystroke first.
+  const deferredSearch = useDeferredValue(debouncedSearch);
+  const deferredNotes = useDeferredValue(notes);
+
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showGoToTop, setShowGoToTop] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -88,7 +96,7 @@ export const SearchResultsList: React.FC = () => {
 
   const filteredNotes = useMemo(
     () =>
-      notes.filter(
+      deferredNotes.filter(
         (note) =>
           passesFilter(note.directory_ids, filter, effectiveDirs) &&
           !isNoteHiddenForScope(
@@ -100,7 +108,7 @@ export const SearchResultsList: React.FC = () => {
           ),
       ),
     [
-      notes,
+      deferredNotes,
       filter,
       effectiveDirs,
       visibilityNotes,
@@ -116,7 +124,7 @@ export const SearchResultsList: React.FC = () => {
   const resultContext = useMemo<SearchResultContext>(
     () => ({
       theme,
-      searchQuery: debouncedSearch,
+      searchQuery: deferredSearch,
       searchType,
       directoriesById,
       navigate,
@@ -124,7 +132,7 @@ export const SearchResultsList: React.FC = () => {
     }),
     [
       theme,
-      debouncedSearch,
+      deferredSearch,
       searchType,
       directoriesById,
       navigate,
@@ -142,9 +150,9 @@ export const SearchResultsList: React.FC = () => {
   // exact/keyword mode only (partially) exact directory hits are kept; the
   // context (and fuzzy) strategies keep the fuzzy results too.
   const directoryMatches = useMemo(() => {
-    if (!debouncedSearch.trim()) return [];
+    if (!deferredSearch.trim()) return [];
     const matches = searchDirectories(
-      debouncedSearch,
+      deferredSearch,
       directoriesById,
       DIRECTORY_RESULT_LIMIT,
     ).filter(
@@ -160,7 +168,7 @@ export const SearchResultsList: React.FC = () => {
     }
     return matches;
   }, [
-    debouncedSearch,
+    deferredSearch,
     directoriesById,
     searchType,
     visibilityDirectories,
@@ -240,7 +248,7 @@ export const SearchResultsList: React.FC = () => {
   // reset selection to top whenever the query changes
   useEffect(() => {
     setSelectedIndex(0);
-  }, [debouncedSearch, searchType]);
+  }, [deferredSearch, searchType]);
 
   // reveal the "back to top" FAB only once the user scrolled past the
   // show threshold, and keep it until they come back near the top.
@@ -328,7 +336,7 @@ export const SearchResultsList: React.FC = () => {
             <SearchResultsEmptyState
               isInitialLoading={isInitialLoading}
               hasResults={results.length > 0}
-              searchQuery={debouncedSearch}
+              searchQuery={deferredSearch}
             />
 
             <InfiniteScrollSentinel

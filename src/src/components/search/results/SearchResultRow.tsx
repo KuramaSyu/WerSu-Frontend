@@ -77,8 +77,16 @@ export const SearchResultRow: React.FC<Props> = memo(
   ({ result, index, isSelected, hoverEnabled, onSelect, onActivate }) => {
     const theme = useThemeStore((s) => s.theme);
     const { isMobile } = useBreakpoint();
-    const content = renderContent(result.get_content(), isMobile);
-    const meta = result.get_meta?.();
+    // Result content/meta generation (highlight extraction, fuzzy matching,
+    // directory path resolution) only changes when the result itself changes,
+    // not when selection / hover state flips on the row.
+    const rawContent = useMemo(() => result.get_content(), [result]);
+    const content = useMemo(
+      () => renderContent(rawContent, isMobile),
+      [rawContent, isMobile],
+    );
+    const title = useMemo(() => result.get_title(), [result]);
+    const meta = useMemo(() => result.get_meta?.(), [result]);
     const accent = result.get_accent_color();
     const menu = useRightClickMenu();
     const { buildSubmenu, dialog } = useVisibilityHideMenu(
@@ -204,7 +212,7 @@ export const SearchResultRow: React.FC<Props> = memo(
                 color: theme.palette.text.primary,
               }}
             >
-              {result.get_title()}
+              {title}
             </Typography>
 
             {meta ? (

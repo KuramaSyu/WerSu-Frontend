@@ -33,6 +33,19 @@ export const highlightSearchMatch = ({
     searchType === RestNotesSearchType.LATEST ||
     searchType === RestNotesSearchType.CONTEXT
   ) {
+    // Short queries are not highlighted; skip lowercasing the (potentially
+    // large) note body entirely in that case.
+    if (query.length < minLength) {
+      return [
+        <Typography
+          variant="body2"
+          sx={{ color: theme.palette.text.secondary }}
+        >
+          {shortenText(content, 200)}
+        </Typography>,
+      ];
+    }
+
     // For keyword and typo-tolerant: find matches and show context
     const lowerContent = content.toLowerCase();
     const lowerQuery = query.toLowerCase();
@@ -41,7 +54,7 @@ export const highlightSearchMatch = ({
     let startIndex = 0; // Start searching from the beginning if query is long enough
 
     // Find first 3 matches
-    for (var i = 0; i < (query.length >= minLength ? 3 : 0); i++) {
+    for (let i = 0; i < 3; i++) {
       const index = lowerContent.indexOf(lowerQuery, startIndex);
       if (index === -1) break;
       matches.push({ start: index, end: index + query.length });
