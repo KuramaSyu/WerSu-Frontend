@@ -29,6 +29,7 @@ import { disambiguateLabels } from "../../utils/disambiguateLabels";
 import type { ShelfReply } from "../../api/models/shelf";
 import type { DirectoryReply } from "../../api/models/directory";
 import { Modal } from "../../components/Modal";
+import { KeyboardShortcut } from "../../utils/renderShortcut";
 
 export interface CreateNoteProps {
   open: boolean;
@@ -233,6 +234,21 @@ export const CreateNote: React.FC<CreateNoteProps> = ({
     navigate(`/n/${note.id}`);
   };
 
+  // Shift+Enter saves and opens the note directly. Bound to both the
+  // title and the body so the shortcut also works while the caret sits
+  // in the title field.
+  const handleShortcutKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (
+      event.key !== "Enter" ||
+      !event.shiftKey ||
+      event.nativeEvent.isComposing
+    ) {
+      return;
+    }
+    event.preventDefault();
+    void saveAndOpen();
+  };
+
   return (
     <>
       <Modal
@@ -252,6 +268,7 @@ export const CreateNote: React.FC<CreateNoteProps> = ({
             fullWidth
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={handleShortcutKeyDown}
             autoFocus
             disabled={isSaving}
             slotProps={{
@@ -386,6 +403,7 @@ export const CreateNote: React.FC<CreateNoteProps> = ({
             fullWidth
             value={content}
             onChange={(e) => setContent(e.target.value)}
+            onKeyDown={handleShortcutKeyDown}
             disabled={isSaving}
             sx={{
               "& .MuiOutlinedInput-root": {
@@ -422,7 +440,14 @@ export const CreateNote: React.FC<CreateNoteProps> = ({
           >
             Cancel
           </Button>
-          <Tooltip title="Save and open fullscreen">
+          <Tooltip
+            title={
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                <span>Save and open fullscreen</span>
+                <KeyboardShortcut shortcut="shift+enter" />
+              </Stack>
+            }
+          >
             <span>
               <Button
                 variant="contained"
@@ -430,6 +455,7 @@ export const CreateNote: React.FC<CreateNoteProps> = ({
                 startIcon={<OpenInFullIcon fontSize="small" />}
                 onClick={() => void saveAndOpen()}
                 disabled={isSaving || targetMissing}
+                aria-keyshortcuts="Shift+Enter"
               >
                 Save &amp; open
               </Button>
