@@ -6,6 +6,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
+import AttachFileIcon from "@mui/icons-material/AttachFile";
 import type { AttachmentMetadata } from "../../api/models/attachment";
 import { useThemeStore } from "../../zustand/useThemeStore";
 import { useState } from "react";
@@ -49,6 +50,7 @@ export const AttachmentPanelSection: React.FC<AttachmentPanelSectionProps> = ({
     <>
       <PanelSection
         title="Attachments"
+        titleIcon={<AttachFileIcon fontSize="small" />}
         collapsible
         defaultExpanded={false}
         bordered
