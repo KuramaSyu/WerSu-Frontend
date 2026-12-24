@@ -12,6 +12,8 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useState } from "react";
 import { M1, M2, M3 } from "../../statics";
 import { useThemeStore } from "../../zustand/useThemeStore";
+import { useHasBackgroundImage } from "../../hooks/useHasBackgroundImage";
+import { FeatureFlagName, useFeatureStore } from "../../zustand/FeatureStore";
 
 export interface PanelSectionProps {
   /** Optional title shown above the section body. */
@@ -33,10 +35,10 @@ export interface PanelSectionProps {
   /** Initial expanded state when `collapsible`. Defaults to true. */
   defaultExpanded?: boolean;
   /**
-   * Wrap the section in a thin outlined card with no fill, so the page
-   * background shows through. Used by the right rail, where each section
-   * reads as its own bordered block rather than part of one big shell.
-   * Defaults to false.
+   * Wrap the section in a thin outlined card. Used by the right rail, where
+   * each section reads as its own bordered block rather than part of one big
+   * shell. When the active theme has a background image the card gets a
+   * backdrop blur; otherwise it stays transparent. Defaults to false.
    */
   bordered?: boolean;
   /**
@@ -146,14 +148,29 @@ export const PanelSection: React.FC<PanelSectionProps> = ({
   const renderDivider = showDivider ?? title !== undefined;
 
   const theme = useTheme();
+  const hasBackgroundImage = useHasBackgroundImage();
+  const disableBlur = useFeatureStore(
+    (s) => s.flags[FeatureFlagName.DisableBlur],
+  );
+  // Right-rail cards sit over the theme artwork. Blur what is behind them so
+  // the surface reads as frosted without adding a fill. Without an active
+  // background image there is nothing to blur, so the card keeps its plain
+  // transparent outline. Performance mode turns the blur shader off.
+  const frosted = bordered && hasBackgroundImage && !disableBlur;
 
-  // Thin, transparent outline for the `bordered` card. Padding keeps the
-  // title / body from pressing against the border.
+  // Thin outline for the `bordered` card. Padding keeps the title / body
+  // from pressing against the border.
   const frameSx = bordered
     ? {
         border: `1px solid ${theme.palette.divider}`,
         borderRadius: `${theme.shape.borderRadius}px`,
         backgroundColor: "transparent",
+        ...(frosted
+          ? {
+              backdropFilter: "blur(4px)",
+              WebkitBackdropFilter: "blur(4px)",
+            }
+          : {}),
         p: M1,
       }
     : undefined;

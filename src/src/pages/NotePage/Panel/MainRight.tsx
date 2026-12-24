@@ -19,8 +19,8 @@ export interface NoteRightPanelProps {
  * the spacing rhythm.
  *
  * The rail shell paints no surface of its own; each section renders as
- * its own thin-outlined, transparent card over the page background via
- * `PanelSection`'s `bordered` prop.
+ * its own thin-outlined card via `PanelSection`'s `bordered` prop
+ * (frosted over a theme background image, transparent otherwise).
  *
  * The rail's collapse handle is attached to the first visible box
  * (Formatting in edit mode, Versions otherwise) so it reads as part of
