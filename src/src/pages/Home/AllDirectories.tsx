@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Box, Stack, Typography, type SxProps, type Theme } from "@mui/material";
 import FolderIcon from "@mui/icons-material/Folder";
 import { useAllDirectoriesQuery } from "../../api/queries/directoryQueries";
@@ -24,6 +24,74 @@ const SIZE_TO_GAP: Record<CardSize, string> = {
   large: M5,
 };
 
+// How many card rows stay visible before the grid becomes vertically
+// scrollable. Extra-wide screens fit one more row.
+const VISIBLE_ROWS_NON_XL = 2;
+const VISIBLE_ROWS_XL = 3;
+
+/**
+ * Caps a grid/flex container's height to `maxRows` visual rows and enables
+ * vertical scrolling once more rows would render. Measuring the rendered
+ * cards keeps this correct for both fixed-size desktop cards and fluid
+ * mobile cards whose height follows the column width.
+ */
+const useRowScrollLimit = (
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  maxRows: number,
+  deps: React.DependencyList,
+) => {
+  const [maxHeight, setMaxHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+
+    const measure = () => {
+      const cards = Array.from(
+        container.querySelectorAll<HTMLElement>(".MuiCard-root"),
+      );
+      // Group cards into visual rows by their top offset. Grid/flex DOM
+      // order is row-major, so a changed top offset starts a new row.
+      const rowTops: number[] = [];
+      for (const card of cards) {
+        const top = card.offsetTop;
+        if (
+          rowTops.length === 0 ||
+          Math.abs(top - rowTops[rowTops.length - 1]) > 1
+        ) {
+          rowTops.push(top);
+        }
+      }
+
+      if (rowTops.length <= maxRows) {
+        setMaxHeight(undefined);
+        return;
+      }
+
+      const rowGap = parseFloat(getComputedStyle(container).rowGap) || 0;
+      // The top of the first hidden row marks the bottom of the last
+      // visible row plus the gap between them, so subtract that gap.
+      const nextMaxHeight = rowTops[maxRows] - rowGap;
+      setMaxHeight((prev) => (prev === nextMaxHeight ? prev : nextMaxHeight));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    container
+      .querySelectorAll<HTMLElement>(".MuiCard-root")
+      .forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+    // deps lets callers re-measure when rendered cards change; measure only
+    // depends on the ref and maxRows otherwise.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [containerRef, maxRows, ...deps]);
+
+  return maxHeight;
+};
+
 /**
  * Lists every root-level directory the user can see, except the ones
  * already pinned as favourites in FavouriteDirectories.
@@ -44,7 +112,8 @@ export const AllDirectories: React.FC<AllDirectoriesProps> = ({
   const tree = useDirectoryTreeStore((s) => s.tree);
   const isDirectoryOnShelf = useDirectoryTreeStore((s) => s.isDirectoryOnShelf);
   const { theme } = useThemeStore();
-  const { isMobile } = useBreakpoint();
+  const { isMobile, isXL } = useBreakpoint();
+  const gridRef = useRef<HTMLDivElement>(null);
 
   // On mobile, force exactly three tiles per row and let each one fill
   // its column (see `fluid` below) so the grid stays tidy at any width.
@@ -76,6 +145,15 @@ export const AllDirectories: React.FC<AllDirectoriesProps> = ({
         isDirectoryOnShelf(d.id, selectedShelfId ?? ""),
     );
   }, [directories, favouriteIds, selectedShelfId, isDirectoryOnShelf, tree]);
+
+  const maxVisibleRows = isXL ? VISIBLE_ROWS_XL : VISIBLE_ROWS_NON_XL;
+  // Re-measure whenever the rendered set or breakpoint/layout changes.
+  const scrollMaxHeight = useRowScrollLimit(gridRef, maxVisibleRows, [
+    isLoading,
+    visibleDirectories.length,
+    isMobile,
+    size,
+  ]);
 
   if (isLoading) {
     return (
@@ -110,7 +188,21 @@ export const AllDirectories: React.FC<AllDirectoriesProps> = ({
   }
 
   return (
-    <Box sx={gridSx}>
+    <Box
+      ref={gridRef}
+      sx={{
+        ...gridSx,
+        position: "relative",
+        ...(scrollMaxHeight !== undefined
+          ? {
+              maxHeight: scrollMaxHeight,
+              overflowY: "auto",
+              overflowX: "hidden",
+              scrollbarGutter: "stable",
+            }
+          : {}),
+      }}
+    >
       {visibleDirectories.map((d) => (
         <FolderCard
           key={d.id}
