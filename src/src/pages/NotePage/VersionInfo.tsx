@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 import WifiIcon from "@mui/icons-material/Wifi";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
+import HistoryIcon from "@mui/icons-material/History";
 import { PanelSection } from "../../components/Panels/PanelSection";
 import { useThemeStore } from "../../zustand/useThemeStore";
 import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
@@ -310,6 +311,7 @@ export const VersionInfo: React.FC<VersionInfoProps> = ({
     <>
       <PanelSection
         title="Versions"
+        titleIcon={<HistoryIcon fontSize="small" />}
         collapsible
         defaultExpanded
         bordered

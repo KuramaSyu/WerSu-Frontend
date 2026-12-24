@@ -18,7 +18,7 @@ export const EditorShortcutsPanel: React.FC = () => {
       title="Shortcuts"
       titleIcon={<KeyboardIcon fontSize="small" />}
       collapsible
-      defaultExpanded
+      defaultExpanded={false}
       bordered
     >
       <Stack spacing={1}>

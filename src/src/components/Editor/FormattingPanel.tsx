@@ -18,6 +18,7 @@ import TableChartIcon from "@mui/icons-material/TableChart";
 import ImageIcon from "@mui/icons-material/Image";
 import FunctionsIcon from "@mui/icons-material/Functions";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
+import FormatPaintIcon from "@mui/icons-material/FormatPaint";
 import { useEditorState } from "@tiptap/react";
 import { useActiveNoteStore } from "../../zustand/editorStore";
 import { useEditorSettings } from "../../zustand/useEditorSettings";
@@ -93,6 +94,7 @@ export const FormattingPanel: React.FC<FormattingPanelProps> = ({
   return (
     <PanelSection
       title="Formatting"
+      titleIcon={<FormatPaintIcon fontSize="small" />}
       collapsible
       defaultExpanded
       spacing={1}
