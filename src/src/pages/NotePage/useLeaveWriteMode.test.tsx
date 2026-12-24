@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useActiveNoteStore } from "../../zustand/editorStore";
 import { useDraftStore } from "../../zustand/useDraftStore";
 import { useEditorSettings } from "../../zustand/useEditorSettings";
+import { queryClient } from "../../api/queryClient";
 import { useLeaveWriteMode } from "./useLeaveWriteMode";
 
 const Harness: React.FC = () => {
@@ -29,26 +30,50 @@ const setNote = (content: string) => {
 };
 
 beforeEach(() => {
+  vi.clearAllMocks();
   useDraftStore.getState().clearAll();
   useEditorSettings.setState({ editMode: true, viewMode: "rich" });
   useActiveNoteStore.setState({
     save: vi.fn().mockResolvedValue(undefined),
     isSaving: false,
   });
+  vi.spyOn(queryClient, "fetchQuery").mockResolvedValue({
+    id: "n1",
+    title: "Title",
+    content: "Saved content",
+    stripped_content: "Saved content",
+  } as never);
 });
 
 describe("useLeaveWriteMode", () => {
-  it("autosaves a non-empty note and leaves write mode", async () => {
-    const save = vi.fn().mockResolvedValue(undefined);
+  it("switches to read mode immediately, saves, then refreshes from the backend", async () => {
+    let resolveSave: () => void = () => {};
+    const save = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
     useActiveNoteStore.setState({ save });
     setNote("Some content");
 
     render(<Harness />);
     fireEvent.click(screen.getByText("leave"));
 
+    // Read mode is active before the save request resolves.
+    expect(useEditorSettings.getState().editMode).toBe(false);
+    expect(save).toHaveBeenCalledWith(undefined, "Some content");
+    expect(queryClient.fetchQuery).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveSave();
+    });
+
     await waitFor(() => {
-      expect(save).toHaveBeenCalledTimes(1);
-      expect(useEditorSettings.getState().editMode).toBe(false);
+      expect(queryClient.fetchQuery).toHaveBeenCalledTimes(1);
+      expect(useActiveNoteStore.getState().sourceMarkdown).toBe(
+        "Saved content",
+      );
     });
     expect(
       screen.queryByTestId("save-before-read-dialog"),
@@ -77,7 +102,7 @@ describe("useLeaveWriteMode", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("saves and leaves from the prompt", async () => {
+  it("saves, switches to read mode, and refreshes from the prompt", async () => {
     const save = vi.fn().mockResolvedValue(undefined);
     useActiveNoteStore.setState({ save });
     setNote("");
@@ -90,9 +115,10 @@ describe("useLeaveWriteMode", () => {
       fireEvent.click(screen.getByText("Save"));
     });
 
+    expect(useEditorSettings.getState().editMode).toBe(false);
     await waitFor(() => {
       expect(save).toHaveBeenCalledTimes(1);
-      expect(useEditorSettings.getState().editMode).toBe(false);
+      expect(queryClient.fetchQuery).toHaveBeenCalledTimes(1);
     });
   });
 });

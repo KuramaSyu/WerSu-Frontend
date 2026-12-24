@@ -13,6 +13,7 @@ import type { TooltipProps } from "@mui/material";
 import CodeIcon from "@mui/icons-material/Code";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
+import SaveIcon from "@mui/icons-material/Save";
 import type { Editor } from "@tiptap/react";
 import { M4, MOBILE_BOTTOM_BAR_CLEARANCE } from "../../statics";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
@@ -107,12 +108,31 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
     noteId ? Boolean(s.drafts[noteId]) : false,
   );
 
+  // Read-only badge: replaces the toggle when the share does not
+  // grant write. Desktop gets an extended FAB with the "View only"
+  // label next to the eye; mobile gets the icon only.
+  const readOnlyLabel = "You only have read access";
+
   // Tooltip/aria for the tap action; the FAB itself shows the current state.
   const readWriteLabel = editMode
     ? needsSave
       ? "Save & switch to view mode"
       : "Switch to view mode"
     : "Switch to write mode";
+  const readWriteTooltip = readOnly ? (
+    readOnlyLabel
+  ) : editMode && needsSave ? (
+    <Box
+      component="span"
+      sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
+    >
+      <span>Save</span>
+      <SaveIcon fontSize="inherit" />
+      <span>&amp; switch to view mode</span>
+    </Box>
+  ) : (
+    readWriteLabel
+  );
 
   const handleReadWriteToggle = useCallback(() => {
     if (!editMode) {
@@ -125,11 +145,6 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
     }
     setWrite(false);
   }, [editMode, onLeaveWriteMode, setWrite]);
-
-  // Read-only badge: replaces the toggle when the share does not
-  // grant write. Desktop gets an extended FAB with the "View only"
-  // label next to the eye; mobile gets the icon only.
-  const readOnlyLabel = "You only have read access";
 
   // ------------------------------------------------------------------
   // Mobile: the FABs move into the bottom bar as compact icon buttons
@@ -219,7 +234,7 @@ const InsertSpeedDialImpl: React.FC<InsertSpeedDialProps> = ({
       }}
     >
       <Tooltip
-        title={readOnly ? readOnlyLabel : readWriteLabel}
+        title={readWriteTooltip}
         arrow
         slotProps={fabTooltipSlotProps}
       >
