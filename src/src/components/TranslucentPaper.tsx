@@ -22,6 +22,11 @@ const ELEVATION_OPACITY: Readonly<Record<number, number>> = {
 
 const DEFAULT_OPACITY = 0.2;
 
+export const getTranslucentOpacity = (elevation: number): number => {
+  const safeElevation = Math.max(0, Math.min(11, Math.round(elevation)));
+  return ELEVATION_OPACITY[safeElevation] ?? DEFAULT_OPACITY;
+};
+
 export interface TranslucentPaperProps extends Omit<PaperProps, "elevation"> {
   // MUI elevation (0..11). Drives the translucency.
   elevation?: number;
@@ -100,7 +105,7 @@ export const TranslucentPaper: React.FC<TranslucentPaperProps> = ({
   const hasBackground = useHasBackgroundImage();
 
   const safeElevation = Math.max(0, Math.min(11, Math.round(elevation)));
-  const opacity = ELEVATION_OPACITY[safeElevation] ?? DEFAULT_OPACITY;
+  const opacity = getTranslucentOpacity(safeElevation);
   const sxBg = extractBackgroundColor(sx);
   const base = backgroundColor ?? sxBg ?? theme.palette.background.paper;
   const tinted = hasBackground

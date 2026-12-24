@@ -18,7 +18,7 @@ import {
   useState,
 } from "react";
 import { Box, Paper, Typography } from "@mui/material";
-import { alpha, getOverlayAlpha } from "@mui/material/styles";
+import { alpha } from "@mui/material/styles";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import type { Note } from "../../api/models/search";
@@ -34,7 +34,7 @@ import { useAppearanceSettings } from "../../zustand/useAppearanceSettings";
 import { useUpdateNote } from "../../api/queries/useNoteQueries";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { useLayout } from "../../LayoutProvider";
-import { M2, M3, MAIN_PANEL_ELEVATION } from "../../statics";
+import { M2, M3, MAIN_PANEL_ELEVATION, RAIL_ELEVATION } from "../../statics";
 import { getNoteEditorWidths } from "./Panel/noteWidthMode";
 import { DialogProvider } from "./InputDialog";
 import { LiveUsersBridge } from "./LiveUsersBridge";
@@ -70,6 +70,7 @@ import { useEditorModeShortcuts } from "./Panel/useEditorModeShortcuts";
 import { useLeaveWriteMode } from "./useLeaveWriteMode";
 import { useNoteWidthMode } from "./Panel/useNoteWidthMode";
 import { useEditorBackdropBlurImage } from "./useEditorBackdropBlurImage";
+import { getTranslucentOpacity } from "../../components/TranslucentPaper";
 import { HeaderImageBanner } from "../../components/HeaderImage/HeaderImageBanner";
 import { ImageUploadModal } from "../../components/DirectoryEdit/ImageUploadModal";
 import {
@@ -151,27 +152,16 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
     noteEditorBackgroundBlur &&
     themeHasBackgroundImage &&
     noteEditorBackgroundBlurAmount > 0;
-  // Match the tint that AppShell's elevation-1 TranslucentPaper applies
-  // to the main surface (50% alpha). The backdrop copy is blurred image
-  // + this uniform tint, which is the same composite the old
-  // backdrop-filter sampled from the layers behind the card.
-  const backdropTint = alpha(theme.palette.background.paper, 0.5);
-  // MUI's elevation variant paints a white overlay on Paper in dark mode.
-  // The frosted layer sits on top of the Paper background, so that overlay
-  // has to be reproduced explicitly here; otherwise the card loses its
-  // paper tint.
-  const paperOverlayTint =
-    theme.palette.mode === "dark"
-      ? alpha("#fff", getOverlayAlpha(1))
-      : null;
-  const backdropOverlays = [
-    paperOverlayTint !== null
-      ? `linear-gradient(${paperOverlayTint}, ${paperOverlayTint})`
-      : null,
-    `linear-gradient(${backdropTint}, ${backdropTint})`,
-  ]
-    .filter((layer): layer is string => layer !== null)
-    .join(", ");
+  // Match the left rail's frosted surface: the background image blurred by
+  // the note-editor blur amount, overlaid with the same translucent
+  // `background.paper` tint the rail's TranslucentPaper paints at
+  // RAIL_ELEVATION. TranslucentPaper suppresses MUI's dark-mode Paper
+  // overlay whenever an image is active, so no extra white overlay here.
+  const backdropTint = alpha(
+    theme.palette.background.paper,
+    getTranslucentOpacity(RAIL_ELEVATION),
+  );
+  const backdropOverlays = `linear-gradient(${backdropTint}, ${backdropTint})`;
   // Bake the extra blur once. Moving the card during scrolling or the
   // top-bar hide/reveal animation then only repaints a static image instead
   // of re-running a blur shader every frame.
@@ -423,6 +413,10 @@ const NoteEditorCoreInner: React.FC<NoteEditorCoreProps> = ({
           backgroundColor: themeHasBackgroundImage
             ? "transparent"
             : theme.palette.background.paper,
+          // Match TranslucentPaper with an active background image: suppress
+          // MUI's dark-mode elevation overlay so the card does not pick up an
+          // extra white wash.
+          backgroundImage: themeHasBackgroundImage ? "none" : undefined,
           borderRadius: 2,
           // On mobile the outer Paper has no padding so the editor fills
           // the screen; AppShell's safe-area padding still applies below.
