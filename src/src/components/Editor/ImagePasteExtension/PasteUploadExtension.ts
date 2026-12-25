@@ -145,7 +145,10 @@ export function getPasteUploadExtension(
               skipPermissionWait,
             ).catch((error) => {
               if (error instanceof Error) {
-                setMessage("test", "error");
+                setMessage(
+                  `Failed to upload the file: ${error.message}`,
+                  "error",
+                );
               }
             });
             return true;

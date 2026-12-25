@@ -44,17 +44,26 @@ export const useEditorSlashCommands = (
 
     const imageUploadCommand: SlashCommand = {
       id: "image",
-      label: "Image / Attachment",
-      keywords: ["image", "upload", "attachment", "picture", "file", "media"],
+      label: "File / Attachment",
+      keywords: [
+        "attachment",
+        "file",
+        "upload",
+        "image",
+        "picture",
+        "media",
+        "document",
+      ],
+      getCommandName: () => "/attachment",
       run: async (slashEditor) => {
         clearSlashLine(slashEditor);
 
         const result = await openDialog({
-          title: "Upload Image / Attachment",
+          title: "Upload file",
+          subtitle: "Add any file to this note as an attachment.",
           mode: "file",
-          accept: "image/*",
-          dropText: "Drag an image here",
-          dropHint: "or click to browse",
+          dropText: "Drag a file here",
+          dropHint: "or click to browse — images, documents, archives, and more",
           confirmLabel: "Upload",
         });
 
