@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { InputBase, Paper, Typography } from "@mui/material";
-import type { SlashCommandArgument } from "./slashCommandTypes";
+import type { SlashCommandArgument } from "../slashCommandTypes";
 
 export interface ArgumentChipProps {
   argument: SlashCommandArgument;
