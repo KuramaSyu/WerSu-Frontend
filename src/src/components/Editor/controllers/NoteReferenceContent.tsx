@@ -20,7 +20,7 @@ import { CustomSvgLink } from "../View/CustomSvgLink";
 import { CustomDetails } from "../CustomDetails";
 import { CustomHtml } from "../CustomHtml";
 import { CustomMathematics } from "../CustomMathematics";
-import { CustomCodeBlock } from "../View/CustomCodeBlock";
+import { CustomCodeBlock } from "../CodeBlock";
 import { TableWithControls } from "../TableControlls/TableControlls";
 import { UploadAttachmentNode } from "../ImagePasteExtension";
 import { NoteReference } from "../NoteReference";

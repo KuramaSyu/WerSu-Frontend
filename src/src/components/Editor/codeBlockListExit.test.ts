@@ -6,13 +6,13 @@ import { describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
-import { CustomCodeBlock } from "./View/CustomCodeBlock";
+import { CustomCodeBlock } from "./CodeBlock";
 import { lowlight } from "./lowlight";
 import {
   canExitCodeBlockToList,
   exitCodeBlockToList,
   findCodeBlockListExitContext,
-} from "./codeBlockListExit";
+} from "./CodeBlock";
 
 function makeEditor(): Editor {
   return new Editor({

@@ -58,9 +58,9 @@ import "../../styles/tiptap.css";
 import { TableWithControls } from "./TableControlls/TableControlls";
 
 // codeblock extension + shared lowlight instance
-import { CustomCodeBlock } from "./View/CustomCodeBlock";
+import { CustomCodeBlock } from "./CodeBlock";
 import { lowlight } from "./lowlight";
-import { handleCodeBlockTabKey } from "./codeBlockTabKey";
+import { handleCodeBlockTabKey } from "./CodeBlock";
 import { handleTableBackspaceKey } from "./tableBackspaceKey";
 
 // Custom React component for demonstration

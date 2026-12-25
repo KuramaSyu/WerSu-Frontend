@@ -16,7 +16,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 
 import { lowlight } from "../lowlight";
-import { CustomCodeBlock } from "./CustomCodeBlock";
+import { CustomCodeBlock } from "../CodeBlock";
 
 const MERMAID_BODY = "flowchart TD\n    A --> B";
 const MERMAID_FENCE = ["```mermaid", MERMAID_BODY, "```"].join("\n");

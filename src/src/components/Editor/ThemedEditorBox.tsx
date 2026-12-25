@@ -8,7 +8,7 @@ import {
   Typography,
 } from "@mui/material";
 import { M1, M2 } from "../../statics";
-import { CodeBlockThemer } from "./CodeBlockThemer";
+import { CodeBlockThemer } from "./CodeBlock";
 import { useEditorSettings } from "../../zustand/useEditorSettings";
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";

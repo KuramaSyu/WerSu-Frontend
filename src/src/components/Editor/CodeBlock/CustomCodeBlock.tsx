@@ -1,7 +1,7 @@
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { CodeBlockNodeView } from "./CodeBlockNodeView";
-import { exitCodeBlockToList } from "../codeBlockListExit";
+import { CodeBlockNodeView } from "./nodeView/CodeBlockNodeView";
+import { exitCodeBlockToList } from "./commands/codeBlockListExit";
 
 /**
  * `CodeBlockLowlight` re-exported with a React node view that adds
@@ -14,7 +14,7 @@ import { exitCodeBlockToList } from "../codeBlockListExit";
  * Usage is identical to the stock extension:
  *
  * ```ts
- * import { CustomCodeBlock } from ".../Editor/View/CustomCodeBlock";
+ * import { CustomCodeBlock } from ".../Editor/CodeBlock/CustomCodeBlock";
  *
  * extensions: [
  *   CustomCodeBlock.configure({ lowlight, defaultLanguage: "plaintext" }),

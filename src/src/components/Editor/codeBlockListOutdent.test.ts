@@ -10,8 +10,8 @@ import {
   canOutdentCodeBlockFromList,
   findCodeBlockOutdentContext,
   outdentCodeBlockFromList,
-} from "./codeBlockListOutdent";
-import { indentCodeBlockIntoList } from "./codeBlockListIndent";
+} from "./CodeBlock";
+import { indentCodeBlockIntoList } from "./CodeBlock";
 
 function makeEditor(): Editor {
   return new Editor({

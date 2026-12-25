@@ -12,7 +12,7 @@ import {
   canIndentBlockIntoList,
   findBlockListContext,
   indentBlockIntoList,
-} from "./blockListOperations";
+} from "../../blockListOperations";
 
 const CODE_BLOCK_NAMES: ReadonlySet<string> = new Set(["codeBlock"]);
 

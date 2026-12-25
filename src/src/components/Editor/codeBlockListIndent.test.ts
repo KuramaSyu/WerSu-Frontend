@@ -10,7 +10,7 @@ import { Markdown } from "@tiptap/markdown";
 import {
   canIndentCodeBlockIntoList,
   indentCodeBlockIntoList,
-} from "./codeBlockListIndent";
+} from "./CodeBlock";
 
 function makeEditor(): Editor {
   return new Editor({

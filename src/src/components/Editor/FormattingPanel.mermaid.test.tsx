@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { CustomCodeBlock } from "./View/CustomCodeBlock";
+import { CustomCodeBlock } from "./CodeBlock";
 import { lowlight } from "./lowlight";
 import { FormattingPanel } from "./FormattingPanel";
 import { useActiveNoteStore } from "../../zustand/editorStore";

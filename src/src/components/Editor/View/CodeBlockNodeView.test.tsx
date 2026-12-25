@@ -14,7 +14,7 @@ import { act, render } from "@testing-library/react";
 import { EditorContent } from "@tiptap/react";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { CustomCodeBlock } from "./CustomCodeBlock";
+import { CustomCodeBlock } from "../CodeBlock";
 import { lowlight } from "../lowlight";
 
 // The real helper rewrites the DOM selection; the wiring test only needs to
@@ -22,7 +22,7 @@ import { lowlight } from "../lowlight";
 const caretSync = vi.hoisted(() => ({ syncCaretAfterPreviewResize: vi.fn() }));
 vi.mock("../mermaid/mermaidPreviewResize", () => caretSync);
 
-vi.mock("./MermaidPreview", () => ({
+vi.mock("../View/MermaidPreview", () => ({
   MermaidPreview: ({ code }: { code: string }) => (
     <div data-mermaid-preview-stub="">{code}</div>
   ),

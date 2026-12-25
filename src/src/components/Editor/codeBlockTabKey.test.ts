@@ -14,7 +14,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { handleCodeBlockTabKey } from "./codeBlockTabKey";
+import { handleCodeBlockTabKey } from "./CodeBlock";
 
 function makeEditor(): Editor {
   return new Editor({
