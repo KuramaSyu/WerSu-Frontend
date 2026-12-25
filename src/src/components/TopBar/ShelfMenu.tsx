@@ -61,6 +61,7 @@ const ShelfMenuImpl: React.FC<ShelfMenuProps> = ({
         variant="text"
         color="inherit"
         startIcon={<ShelvesIcon fontSize="small" />}
+        endIcon={<KeyboardArrowDownIcon fontSize="small" />}
         aria-label="Select shelf"
         aria-haspopup="menu"
         sx={{
@@ -79,6 +80,9 @@ const ShelfMenuImpl: React.FC<ShelfMenuProps> = ({
           "& .MuiButton-startIcon": {
             mr: 0.5,
             ml: 0,
+          },
+          "& .MuiButton-endIcon": {
+            ml: 0.25,
           },
         }}
       >
