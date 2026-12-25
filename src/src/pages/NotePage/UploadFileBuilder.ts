@@ -1,10 +1,45 @@
 import type { Editor } from "@tiptap/core";
 import { SnackbarUpdateImpl } from "../../zustand/InfoStore";
-import { AttachmentApi, type IAttachmentApi } from "../../api/AttachmentApi";
+import type { IAttachmentApi } from "../../api/AttachmentApi";
 import type { AttachmentMetadata } from "../../api/models/attachment";
-import { de } from "zod/v4/locales";
+import { Note } from "../../api/models/search";
 import { queryClient } from "../../api/queryClient";
+import type { AttachmentMetadataList } from "../../api/queries/useAttachmentQueries";
 import { AttachmentLinkBuilder } from "../../api/utils/AttachmentLInkBuilder";
+
+/**
+ * Writes a freshly linked attachment into the note and attachment caches so
+ * the Attachments panel updates immediately, without waiting for the next
+ * note refetch/save round-trip.
+ */
+function addAttachmentToCaches(
+  noteId: string,
+  attachment: AttachmentMetadata,
+): void {
+  queryClient.setQueryData<AttachmentMetadataList>(
+    ["attachments", noteId],
+    (old) => {
+      const existing = old ?? [];
+      const index = existing.findIndex((entry) => entry?.key === attachment.key);
+      if (index >= 0) {
+        return existing.map((entry, i) =>
+          i === index ? attachment : entry,
+        );
+      }
+      return [...existing, attachment];
+    },
+  );
+
+  const addKey = (old: Note | undefined): Note | undefined => {
+    if (!old) return old;
+    const ids = old.attachment_ids ?? [];
+    if (ids.includes(attachment.key)) return old;
+    return new Note({ ...old, attachment_ids: [...ids, attachment.key] });
+  };
+
+  queryClient.setQueryData<Note>(["notes", noteId], addKey);
+  queryClient.setQueryData<Note>(["notes", noteId, "raw"], addKey);
+}
 
 class UploadFileBuilder {
   private editor: Editor | null = null;
@@ -58,7 +93,7 @@ class UploadFileBuilder {
    * @returns the attachment key of the uploaded file, or null if upload failed
    */
   async upload(): Promise<string | null> {
-    var attachment_key = null;
+    let attachment_key: string | null = null;
 
     if (!this.file) {
       this.setErrorMessageMethod(
@@ -80,11 +115,6 @@ class UploadFileBuilder {
       }
       attachment_key = attachmentResponse.key;
 
-      // now the tanstack query is off. update it
-      queryClient.invalidateQueries({
-        queryKey: ["attachments", this.note_id],
-      });
-
       // if a note_id was provided, then link note with attachment
       if (this.note_id) {
         const linkResponse = await this.attachmentsApi.linkAttachment({
@@ -100,6 +130,11 @@ class UploadFileBuilder {
           );
           return attachment_key;
         }
+
+        // The link exists now, so patch both caches (note.attachment_ids +
+        // per-note attachment metadata). Invalidating here would refetch with
+        // the old attachment_ids closure and race the note update.
+        addAttachmentToCaches(this.note_id, attachmentResponse);
       }
 
       // run editor insert hook
@@ -115,7 +150,7 @@ class UploadFileBuilder {
       if (this.onUploadSuccess) {
         this.onUploadSuccess(attachmentResponse);
       }
-    } catch (e) {
+    } catch {
       this.setErrorMessageMethod(
         new SnackbarUpdateImpl("Failed to upload file", "error"),
       );
