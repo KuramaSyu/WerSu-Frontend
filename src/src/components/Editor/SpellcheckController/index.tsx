@@ -7,8 +7,9 @@
 
 import { useEffect } from "react";
 import type { Editor } from "@tiptap/core";
-import { useSpellcheckPreference } from "../../hooks/useSpellcheckPreference";
-import { useSpellcheckStore } from "../../spellcheck/spellcheckStore";
+import { useSpellcheckPreference } from "../../../hooks/useSpellcheckPreference";
+import { useSpellcheckStore } from "../../../spellcheck/spellcheckStore";
+import { SpellcheckDomApplier } from "./SpellcheckDomApplier";
 
 export interface SpellcheckControllerProps {
   noteId?: string;
@@ -35,19 +36,7 @@ export const SpellcheckController: React.FC<SpellcheckControllerProps> = ({
 
   useEffect(() => {
     if (!editor) return;
-    const apply = () => {
-      if (editor.isDestroyed) return;
-      const dom = editor.view.dom;
-      // Native checking is always off: it can only use one dictionary
-      // and would duplicate the custom underlines.
-      dom.setAttribute("spellcheck", "false");
-      dom.setAttribute("lang", language);
-    };
-    apply();
-    editor.on("create", apply);
-    return () => {
-      editor.off("create", apply);
-    };
+    return new SpellcheckDomApplier(editor, language).attach();
   }, [editor, language]);
 
   return null;
