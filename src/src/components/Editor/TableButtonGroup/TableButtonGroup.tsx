@@ -1,6 +1,6 @@
 import { Button, Stack } from "@mui/material";
-import { useThemeStore } from "../../zustand/useThemeStore";
-import type { EditorBubbleMenuProps as EditorProps } from "./BubbleMenus/EditorBubbleMenu";
+import { useThemeStore } from "../../../zustand/useThemeStore";
+import type { EditorBubbleMenuProps as EditorProps } from "../BubbleMenus/EditorBubbleMenu";
 
 export const TableButtonGroup = ({ editor }: EditorProps) => {
   const { theme } = useThemeStore();
