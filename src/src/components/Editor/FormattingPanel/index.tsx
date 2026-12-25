@@ -19,17 +19,13 @@ import ImageIcon from "@mui/icons-material/Image";
 import FunctionsIcon from "@mui/icons-material/Functions";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import FormatPaintIcon from "@mui/icons-material/FormatPaint";
-import { useEditorState } from "@tiptap/react";
-import { useActiveNoteStore } from "../../zustand/editorStore";
-import { useEditorSettings } from "../../zustand/useEditorSettings";
-import { useEditorMenuStore } from "../../zustand/editorMenuStore";
-import { PanelSection } from "../Panels/PanelSection";
-import { insertMermaidBlock } from "./mermaid/mermaidBlock";
-import {
-  FORMATTING_CONTEXTS,
-  TippedToggle,
-  pickFormattingContext,
-} from "./formattingPanelControls";
+import { useActiveNoteStore } from "../../../zustand/editorStore";
+import { useEditorSettings } from "../../../zustand/useEditorSettings";
+import { useEditorMenuStore } from "../../../zustand/editorMenuStore";
+import { PanelSection } from "../../Panels/PanelSection";
+import { insertMermaidBlock } from "../mermaid/mermaidBlock";
+import { FORMATTING_CONTEXTS, TippedToggle } from "./controls";
+import { useFormattingPanelFlags } from "./hooks/useFormattingPanelFlags";
 
 export interface FormattingPanelProps {
   /** Optional control rendered on the section's left border. */
@@ -45,34 +41,7 @@ export const FormattingPanel: React.FC<FormattingPanelProps> = ({
   const openFileDialog = useEditorMenuStore((s) => s.openFileDialog);
   const openLatexDialog = useEditorMenuStore((s) => s.openLatexDialog);
 
-  const flags = useEditorState({
-    editor,
-    selector: (ctx) => {
-      const e = ctx.editor;
-      if (!e) {
-        return null;
-      }
-      return {
-        isBold: e.isActive("bold"),
-        isItalic: e.isActive("italic"),
-        isStrike: e.isActive("strike"),
-        isCode: e.isActive("code"),
-        isHighlight: e.isActive("highlight"),
-        headingLevel: e.isActive("heading", { level: 1 })
-          ? 1
-          : e.isActive("heading", { level: 2 })
-            ? 2
-            : e.isActive("heading", { level: 3 })
-              ? 3
-              : 0,
-        isBulletList: e.isActive("bulletList"),
-        isOrderedList: e.isActive("orderedList"),
-        isTaskList: e.isActive("taskList"),
-        isBlockquote: e.isActive("blockquote"),
-        activeContextId: pickFormattingContext(e)?.id ?? null,
-      };
-    },
-  });
+  const flags = useFormattingPanelFlags(editor);
 
   if (!editor || !flags) {
     return null;

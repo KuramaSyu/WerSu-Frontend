@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@tiptap/extension-table";
-import { pickFormattingContext } from "./formattingPanelControls";
+import { pickFormattingContext } from "./FormattingPanel/controls";
 
 function makeEditor(): Editor {
   return new Editor({
