@@ -1,160 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { ThemeProvider, type Theme } from "@mui/material/styles";
-import {
-  CircularProgress,
-  List,
-  ListItemButton,
-  ListItemText,
-  Paper,
-  Popper,
-  Stack,
-  Typography,
-} from "@mui/material";
-import type { Editor } from "@tiptap/core";
-import {
-  type SlashCommand,
-  type SlashCommandArgument,
-  type SlashCommandArgumentOption,
-} from "./slashCommandTypes";
-import { ArgumentChip } from "./ArgumentChip";
+import { Stack, Typography } from "@mui/material";
+import type {
+  SlashCommandArgument,
+  SlashCommandArgumentOption,
+} from "../slashCommandTypes";
+import { ArgumentChip } from "../ArgumentChip";
+import type { SlashCommandComposerController } from "./SlashCommandComposerController";
+import { SuggestionMenu } from "./SuggestionMenu";
+import { useArgumentSuggestions } from "./useArgumentSuggestions";
 
-export type SlashCommandComposerCancelReason = "dismiss" | "selection";
 
-export interface SlashCommandComposerCallbacks {
-  onExecute: (
-    values: Record<string, string>,
-    omittedArguments: readonly string[],
-  ) => void;
-  onCancel: (reason: SlashCommandComposerCancelReason) => void;
-}
-
-/**
- * Owns the ephemeral DOM node and React root for one open command
- * composer. The node is mounted as a ProseMirror widget decoration by
- * `SlashCommandComposerExtension`; disposing the controller unmounts the
- * UI and detaches all listeners.
- */
-export class SlashCommandComposerController {
-  readonly element: HTMLSpanElement;
-  private readonly root: Root;
-  private closed = false;
-  private disposed = false;
-  private readonly handleDocumentMouseDown: (event: MouseEvent) => void;
-  private readonly handleSelectionUpdate: () => void;
-  private readonly handleEditorFocus: () => void;
-
-  constructor(
-    readonly editor: Editor,
-    readonly command: SlashCommand,
-    readonly anchorPos: number,
-    private readonly theme: Theme | undefined,
-    private readonly callbacks: SlashCommandComposerCallbacks,
-  ) {
-    this.element = document.createElement("span");
-    this.element.contentEditable = "false";
-    this.element.dataset.slashCommandComposer = command.id;
-    this.root = createRoot(this.element);
-    // The composer lives in its own React root (it is mounted as a
-    // ProseMirror widget), so it does not inherit the app's ThemeProvider
-    // automatically. Pass the active theme through to keep MUI components
-    // on the app's fonts/colours instead of MUI's default theme.
-    const composer = <SlashCommandComposer controller={this} />;
-    this.root.render(
-      this.theme ? (
-        <ThemeProvider theme={this.theme}>{composer}</ThemeProvider>
-      ) : (
-        composer
-      ),
-    );
-
-    this.handleDocumentMouseDown = (event) => {
-      if (this.closed) return;
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (this.element.contains(target)) return;
-      // Autocomplete suggestions are portalled outside the composer node.
-      if (
-        target instanceof Element &&
-        target.closest("[data-slash-command-autocomplete]")
-      ) {
-        return;
-      }
-      this.cancel("selection");
-    };
-    this.handleSelectionUpdate = () => {
-      if (this.closed) return;
-      if (this.editor.state.selection.from !== this.anchorPos) {
-        this.cancel("selection");
-      }
-    };
-    // Tiptap/ProseMirror may focus the editor asynchronously (e.g. a
-    // queued `editor.commands.focus(...)` animation frame), which would
-    // steal focus from the argument input right after it mounted. Claim
-    // it back as long as the composer is still open.
-    this.handleEditorFocus = () => {
-      if (this.closed || this.disposed) return;
-      window.setTimeout(() => {
-        if (this.closed || this.disposed) return;
-        const active = document.activeElement;
-        if (active instanceof HTMLElement && this.element.contains(active)) {
-          return;
-        }
-        this.element.querySelector("input")?.focus();
-      }, 0);
-    };
-
-    document.addEventListener("mousedown", this.handleDocumentMouseDown, true);
-    this.editor.on("selectionUpdate", this.handleSelectionUpdate);
-    this.editor.on("focus", this.handleEditorFocus);
-  }
-
-  /** Executes the command with the values currently entered in the UI. */
-  execute(
-    values: Record<string, string>,
-    omittedArguments: readonly string[] = [],
-  ): void {
-    if (this.closed) return;
-    this.closed = true;
-    this.dispose();
-    this.callbacks.onExecute(values, omittedArguments);
-  }
-
-  /**
-   * Closes the composer without executing the command.
-   *
-   * `dismiss` means the user explicitly backed out (Escape/Backspace) and
-   * the editor should regain focus; `selection` means the composer lost
-   * focus because the user clicked elsewhere.
-   */
-  cancel(reason: SlashCommandComposerCancelReason = "dismiss"): void {
-    if (this.closed) return;
-    this.closed = true;
-    this.dispose();
-    this.callbacks.onCancel(reason);
-  }
-
-  /** Unmounts the UI without invoking callbacks (used by editor teardown). */
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    document.removeEventListener(
-      "mousedown",
-      this.handleDocumentMouseDown,
-      true,
-    );
-    this.editor.off("selectionUpdate", this.handleSelectionUpdate);
-    this.editor.off("focus", this.handleEditorFocus);
-    this.root.unmount();
-  }
-}
+const MAX_SUGGESTIONS = 50;
 
 interface SlashCommandComposerProps {
   controller: SlashCommandComposerController;
 }
 
-const MAX_SUGGESTIONS = 50;
 
 /**
  * Discord-style slash-command argument composer.
@@ -216,54 +78,12 @@ export const SlashCommandComposer = ({
   const staticSuggestions = Array.isArray(autocompleteSource)
     ? autocompleteSource
     : null;
-  const suggestions = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    const sourceOptions = staticSuggestions
-      ? normalizedQuery.length > 0
-        ? staticSuggestions.filter((option) =>
-            `${option.value} ${option.label ?? ""}`
-              .toLowerCase()
-              .includes(normalizedQuery),
-          )
-        : staticSuggestions
-      : asyncSuggestions;
-    const limited = sourceOptions.slice(0, MAX_SUGGESTIONS);
-
-    // Put the argument's default first. Tab chooses the highlighted item,
-    // so an empty argument then autofills its default without typing.
-    const defaultValue = focusedArg?.defaultValue?.trim();
-    if (!defaultValue) {
-      return limited;
-    }
-
-    const defaultIndex = limited.findIndex(
-      (option) => option.value === defaultValue,
-    );
-    if (defaultIndex > 0) {
-      return [
-        limited[defaultIndex],
-        ...limited.slice(0, defaultIndex),
-        ...limited.slice(defaultIndex + 1),
-      ];
-    }
-    if (defaultIndex === 0 || normalizedQuery.length > 0) {
-      return limited;
-    }
-
-    return [
-      {
-        value: defaultValue,
-        label: defaultValue,
-        description: "Default",
-      },
-      ...limited,
-    ].slice(0, MAX_SUGGESTIONS);
-  }, [
+  const suggestions = useArgumentSuggestions({
     staticSuggestions,
-    query,
     asyncSuggestions,
-    focusedArg?.defaultValue,
-  ]);
+    query,
+    focusedArg,
+  });
   const suggestionsLoading = asyncSuggestionsLoading && !staticSuggestions;
   const suggestionsDismissed =
     Boolean(focusedArg) && suggestionsDismissedFor === focusedArg?.name;
@@ -566,98 +386,17 @@ export const SlashCommandComposer = ({
         </Typography>
       ) : null}
 
-      <Popper
-        open={autocompleteOpen && Boolean(anchorEl)}
+      <SuggestionMenu
         anchorEl={anchorEl}
-        placement="top-start"
-        modifiers={[{ name: "offset", options: { offset: [0, 6] } }]}
-        sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
-      >
-        <Paper
-          elevation={3}
-          data-slash-command-autocomplete
-          sx={{ minWidth: 240, maxWidth: 340, overflow: "hidden" }}
-        >
-          {/* Keep the argument header outside the scrolling list so
-              options can never render on top of it. It is its own Paper at
-              a higher elevation than the suggestion list below. */}
-          <Paper
-            elevation={4}
-            square
-            sx={{
-              position: "relative",
-              zIndex: 1,
-              px: 2,
-              pt: 1,
-              pb: 0.75,
-              borderBottom: 1,
-              borderColor: "divider",
-              lineHeight: 1.4,
-            }}
-          >
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-              {focusedArg?.name}
-              {focusedArg?.required ? " *" : ""}
-            </Typography>
-            {focusedArg?.description ? (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                component="div"
-              >
-                {focusedArg.description}
-              </Typography>
-            ) : null}
-          </Paper>
-          <List
-            dense
-            disablePadding
-            sx={{ maxHeight: 240, overflowY: "auto" }}
-          >
-            {suggestionsLoading && suggestions.length === 0 ? (
-              <ListItemButton disabled sx={{ px: 2 }}>
-                <CircularProgress size={14} sx={{ mr: 1 }} />
-                <ListItemText
-                  primary="Loading…"
-                  slotProps={{ primary: { variant: "body2" } }}
-                />
-              </ListItemButton>
-            ) : (
-              suggestions.map((option, index) => (
-                <ListItemButton
-                  key={`${option.value}-${index}`}
-                  ref={
-                    index === safeSuggestionIndex
-                      ? selectedItemRef
-                      : undefined
-                  }
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                    chooseSuggestion(option);
-                  }}
-                  onMouseEnter={() => setSelectedSuggestion(index)}
-                  selected={index === safeSuggestionIndex}
-                  sx={{ px: 2 }}
-                >
-                  <ListItemText
-                    primary={option.label ?? option.value}
-                    secondary={option.description}
-                    slotProps={{
-                      primary: { noWrap: true },
-                      secondary: { noWrap: true },
-                    }}
-                  />
-                </ListItemButton>
-              ))
-            )}
-            {!suggestionsLoading && suggestions.length === 0 ? (
-              <ListItemButton disabled sx={{ px: 2 }}>
-                <ListItemText primary="No matches" />
-              </ListItemButton>
-            ) : null}
-          </List>
-        </Paper>
-      </Popper>
+        open={autocompleteOpen}
+        focusedArg={focusedArg}
+        suggestions={suggestions}
+        loading={suggestionsLoading}
+        selectedIndex={safeSuggestionIndex}
+        selectedItemRef={selectedItemRef}
+        onChoose={chooseSuggestion}
+        onHover={setSelectedSuggestion}
+      />
     </Stack>
   );
 };
