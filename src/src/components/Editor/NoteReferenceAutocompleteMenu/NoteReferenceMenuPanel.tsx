@@ -1,4 +1,3 @@
-import type { MutableRefObject } from "react";
 import {
   CircularProgress,
   List,
@@ -9,15 +8,15 @@ import {
   Typography,
 } from "@mui/material";
 import type { MinimalNote } from "../../../api/models/search";
+import { KeyboardNavigationList } from "../../KeyboardNavigationList";
 
 export interface NoteReferenceMenuPanelProps {
   rawQuery: string;
   isFetching: boolean;
   options: MinimalNote[];
   safeIndex: number;
-  selectedItemRef: MutableRefObject<HTMLDivElement | null>;
   onChoose: (note: MinimalNote | undefined) => void;
-  onHover: (index: number) => void;
+  onSelectIndex: (index: number) => void;
 }
 
 export const NoteReferenceMenuPanel = ({
@@ -25,9 +24,8 @@ export const NoteReferenceMenuPanel = ({
   isFetching,
   options,
   safeIndex,
-  selectedItemRef,
   onChoose,
-  onHover,
+  onSelectIndex,
 }: NoteReferenceMenuPanelProps) => (
   <Paper elevation={1} sx={{ minWidth: 280, maxWidth: 380, py: 1 }}>
     <Typography
@@ -53,37 +51,59 @@ export const NoteReferenceMenuPanel = ({
         </Typography>
       </Stack>
     ) : (
-      <List dense disablePadding sx={{ maxHeight: 300, overflowY: "auto" }}>
-        {options.map((note, index) => (
-          <ListItemButton
-            key={note.id}
-            ref={index === safeIndex ? selectedItemRef : undefined}
-            onMouseDown={(event) => {
-              event.preventDefault();
-              onChoose(note);
-            }}
-            onMouseEnter={() => onHover(index)}
-            sx={{
-              px: 0,
-              backgroundColor:
-                index === safeIndex ? "action.selected" : undefined,
-            }}
-          >
-            <ListItemText
-              sx={{ px: 2, m: 0 }}
-              primary={note.title || "(Untitled note)"}
-              slotProps={{
-                primary: { noWrap: true },
-              }}
-            />
-          </ListItemButton>
-        ))}
-        {options.length === 0 && !isFetching && (
-          <ListItemButton disabled>
-            <ListItemText primary="No notes found" />
-          </ListItemButton>
+      <KeyboardNavigationList
+        itemCount={options.length}
+        selectedIndex={safeIndex}
+        onSelectedIndexChange={(index, source) => {
+          if (source === "mouse") onSelectIndex(index);
+        }}
+        keyboardEnabled={false}
+        scrollBlock="nearest"
+        sx={{ maxHeight: 300, overflowY: "auto" }}
+      >
+        {({ hoverEnabled, hoverIndex }) => (
+          <List dense disablePadding>
+            {options.map((note, index) => (
+              <ListItemButton
+                key={note.id}
+                data-navigation-index={index}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  onChoose(note);
+                }}
+                onMouseEnter={() => hoverIndex(index)}
+                sx={{
+                  px: 0,
+                  backgroundColor:
+                    index === safeIndex ? "action.selected" : undefined,
+                  "&:hover": {
+                    backgroundColor: hoverEnabled
+                      ? index === safeIndex
+                        ? "action.selected"
+                        : "action.hover"
+                      : index === safeIndex
+                        ? "action.selected"
+                        : "transparent",
+                  },
+                }}
+              >
+                <ListItemText
+                  sx={{ px: 2, m: 0 }}
+                  primary={note.title || "(Untitled note)"}
+                  slotProps={{
+                    primary: { noWrap: true },
+                  }}
+                />
+              </ListItemButton>
+            ))}
+            {options.length === 0 && !isFetching && (
+              <ListItemButton disabled>
+                <ListItemText primary="No notes found" />
+              </ListItemButton>
+            )}
+          </List>
         )}
-      </List>
+      </KeyboardNavigationList>
     )}
   </Paper>
 );

@@ -1,7 +1,6 @@
 import { FloatingMenu } from "@tiptap/react/menus";
 import { useTheme } from "@mui/material/styles";
 import { activateSlashCommand, isSlashCommandContext } from "../slashCommandActions";
-import { useSelectedItemScroll } from "../hooks/useSelectedItemScroll";
 import { useSlashCommandMenuState } from "../hooks/useSlashCommandMenuState";
 import { useSlashMenuKeyboard } from "../hooks/useSlashMenuKeyboard";
 import { slashMenuFloatingKey } from "../slashMenuState";
@@ -24,7 +23,6 @@ export const SlashCommandMenu = ({
     selectedIndex,
     setSelectedIndex,
   } = useSlashCommandMenuState(editor, extraCommands);
-  const selectedItemRef = useSelectedItemScroll(selectedIndex);
 
   useSlashMenuKeyboard({
     editor,
@@ -51,9 +49,8 @@ export const SlashCommandMenu = ({
       <SlashCommandMenuPanel
         displayedCommands={displayedCommands}
         selectedIndex={selectedIndex}
-        selectedItemRef={selectedItemRef}
+        onSelectIndex={setSelectedIndex}
         onActivate={activate}
-        onHover={setSelectedIndex}
       />
     </FloatingMenu>
   );

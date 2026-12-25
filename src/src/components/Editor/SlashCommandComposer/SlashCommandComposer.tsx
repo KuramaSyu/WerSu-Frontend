@@ -168,11 +168,6 @@ export const SlashCommandComposer = ({
     suggestions.length === 0
       ? 0
       : Math.min(selectedSuggestion, suggestions.length - 1);
-  const selectedItemRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    selectedItemRef.current?.scrollIntoView({ block: "nearest" });
-  }, [safeSuggestionIndex]);
-
   const setValue = (name: string, value: string) => {
     setValues((previous) => ({ ...previous, [name]: value }));
     setError(null);
@@ -393,9 +388,8 @@ export const SlashCommandComposer = ({
         suggestions={suggestions}
         loading={suggestionsLoading}
         selectedIndex={safeSuggestionIndex}
-        selectedItemRef={selectedItemRef}
         onChoose={chooseSuggestion}
-        onHover={setSelectedSuggestion}
+        onSelectIndex={setSelectedSuggestion}
       />
     </Stack>
   );

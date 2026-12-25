@@ -33,6 +33,12 @@ export const M6 = "8rem";
 export const M7 = "12rem";
 export const M8 = "16rem";
 /**
+ * Elevation for all menus (and menu-like popovers). Menus sit above
+ * cards and rails, and the bright paper tone keeps rows readable.
+ */
+export const MENU_ELEVATION = 12;
+
+/**
  * TopBar elevation
  */
 export const TOP_BAR_ELEVATION = 4;

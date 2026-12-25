@@ -24,6 +24,7 @@ import {
   hexFromArgb,
 } from "@material/material-color-utilities";
 import { deepmerge } from "@mui/utils";
+import { MENU_ELEVATION } from "../statics";
 
 // Pick the tone of `color` that reads as text on `background`. Blends
 // toward white on dark surfaces and black on light ones until the
@@ -508,16 +509,15 @@ export class CustomThemeImpl implements CustomTheme {
           ...this.colorTransition,
         },
       },
-      // Menus and their popovers should sit just above the page, not
-      // float as heavily as MUI's default elevation 8.
+      // Menus and their popovers share one elevated paper tone.
       MuiMenu: {
         defaultProps: {
-          elevation: 2,
+          elevation: MENU_ELEVATION,
         },
       },
       MuiPopover: {
         defaultProps: {
-          elevation: 2,
+          elevation: MENU_ELEVATION,
         },
       },
       MuiSlider: {

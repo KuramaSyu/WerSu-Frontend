@@ -1,4 +1,3 @@
-import type { MutableRefObject } from "react";
 import {
   CircularProgress,
   List,
@@ -12,6 +11,7 @@ import type {
   SlashCommandArgument,
   SlashCommandArgumentOption,
 } from "../slashCommandTypes";
+import { KeyboardNavigationList } from "../../KeyboardNavigationList";
 
 export interface SuggestionMenuProps {
   anchorEl: HTMLInputElement | null;
@@ -20,9 +20,8 @@ export interface SuggestionMenuProps {
   suggestions: SlashCommandArgumentOption[];
   loading: boolean;
   selectedIndex: number;
-  selectedItemRef: MutableRefObject<HTMLDivElement | null>;
   onChoose: (option: SlashCommandArgumentOption | undefined) => void;
-  onHover: (index: number) => void;
+  onSelectIndex: (index: number) => void;
 }
 
 /**
@@ -37,9 +36,8 @@ export const SuggestionMenu = ({
   suggestions,
   loading,
   selectedIndex,
-  selectedItemRef,
   onChoose,
-  onHover,
+  onSelectIndex,
 }: SuggestionMenuProps) => (
   <Popper
     open={open && Boolean(anchorEl)}
@@ -80,45 +78,69 @@ export const SuggestionMenu = ({
           </Typography>
         ) : null}
       </Paper>
-      <List dense disablePadding sx={{ maxHeight: 240, overflowY: "auto" }}>
-        {loading && suggestions.length === 0 ? (
-          <ListItemButton disabled sx={{ px: 2 }}>
-            <CircularProgress size={14} sx={{ mr: 1 }} />
-            <ListItemText
-              primary="Loading…"
-              slotProps={{ primary: { variant: "body2" } }}
-            />
-          </ListItemButton>
-        ) : (
-          suggestions.map((option, index) => (
-            <ListItemButton
-              key={`${option.value}-${index}`}
-              ref={index === selectedIndex ? selectedItemRef : undefined}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                onChoose(option);
-              }}
-              onMouseEnter={() => onHover(index)}
-              selected={index === selectedIndex}
-              sx={{ px: 2 }}
-            >
-              <ListItemText
-                primary={option.label ?? option.value}
-                secondary={option.description}
-                slotProps={{
-                  primary: { noWrap: true },
-                  secondary: { noWrap: true },
-                }}
-              />
-            </ListItemButton>
-          ))
+      <KeyboardNavigationList
+        itemCount={suggestions.length}
+        selectedIndex={selectedIndex}
+        onSelectedIndexChange={(index, source) => {
+          if (source === "mouse") onSelectIndex(index);
+        }}
+        keyboardEnabled={false}
+        scrollBlock="nearest"
+        sx={{ maxHeight: 240, overflowY: "auto" }}
+      >
+        {({ hoverEnabled, hoverIndex }) => (
+          <List dense disablePadding>
+            {loading && suggestions.length === 0 ? (
+              <ListItemButton disabled sx={{ px: 2 }}>
+                <CircularProgress size={14} sx={{ mr: 1 }} />
+                <ListItemText
+                  primary="Loading…"
+                  slotProps={{ primary: { variant: "body2" } }}
+                />
+              </ListItemButton>
+            ) : (
+              suggestions.map((option, index) => (
+                <ListItemButton
+                  key={`${option.value}-${index}`}
+                  data-navigation-index={index}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    onChoose(option);
+                  }}
+                  onMouseEnter={() => hoverIndex(index)}
+                  selected={index === selectedIndex}
+                  sx={{
+                    px: 2,
+                    "&:hover": {
+                      backgroundColor: hoverEnabled
+                        ? index === selectedIndex
+                          ? "action.selected"
+                          : "action.hover"
+                        : index === selectedIndex
+                          ? "action.selected"
+                          : "transparent",
+                    },
+                  }}
+                >
+                  <ListItemText
+                    primary={option.label ?? option.value}
+                    secondary={option.description}
+                    slotProps={{
+                      primary: { noWrap: true },
+                      secondary: { noWrap: true },
+                    }}
+                  />
+                </ListItemButton>
+              ))
+            )}
+            {!loading && suggestions.length === 0 ? (
+              <ListItemButton disabled sx={{ px: 2 }}>
+                <ListItemText primary="No matches" />
+              </ListItemButton>
+            ) : null}
+          </List>
         )}
-        {!loading && suggestions.length === 0 ? (
-          <ListItemButton disabled sx={{ px: 2 }}>
-            <ListItemText primary="No matches" />
-          </ListItemButton>
-        ) : null}
-      </List>
+      </KeyboardNavigationList>
     </Paper>
   </Popper>
 );

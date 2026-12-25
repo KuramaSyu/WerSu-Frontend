@@ -1,4 +1,3 @@
-import type { Ref } from "react";
 import { ListItemButton, ListItemText } from "@mui/material";
 import type { SlashCommand } from "../../slashCommandTypes";
 
@@ -6,7 +5,8 @@ export interface SlashCommandMenuItemProps {
   command: SlashCommand;
   commandName: string;
   selected: boolean;
-  itemRef?: Ref<HTMLDivElement>;
+  hoverEnabled: boolean;
+  navigationIndex: number;
   onActivate: () => void;
   onHover: () => void;
 }
@@ -15,12 +15,13 @@ export const SlashCommandMenuItem = ({
   command,
   commandName,
   selected,
-  itemRef,
+  hoverEnabled,
+  navigationIndex,
   onActivate,
   onHover,
 }: SlashCommandMenuItemProps) => (
   <ListItemButton
-    ref={itemRef}
+    data-navigation-index={navigationIndex}
     onMouseDown={(event) => {
       event.preventDefault();
       onActivate();
@@ -30,6 +31,18 @@ export const SlashCommandMenuItem = ({
       px: 0,
       m: 0,
       backgroundColor: selected ? "action.selected" : undefined,
+      // Arrow-key navigation locks out pointer hover selection; suppress
+      // the CSS hover highlight too so only the keyboard-selected row
+      // stays marked.
+      "&:hover": {
+        backgroundColor: hoverEnabled
+          ? selected
+            ? "action.selected"
+            : "action.hover"
+          : selected
+            ? "action.selected"
+            : "transparent",
+      },
     }}
   >
     <ListItemText

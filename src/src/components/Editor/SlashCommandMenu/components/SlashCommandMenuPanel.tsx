@@ -1,4 +1,3 @@
-import type { RefObject } from "react";
 import {
   List,
   ListItemButton,
@@ -8,25 +7,25 @@ import {
 } from "@mui/material";
 import type { SlashCommand } from "../../slashCommandTypes";
 import type { DisplayedSlashCommand } from "../types";
+import { KeyboardNavigationList } from "../../../KeyboardNavigationList";
+import { MENU_ELEVATION } from "../../../../statics";
 import { SlashCommandMenuItem } from "./SlashCommandMenuItem";
 
 export interface SlashCommandMenuPanelProps {
   displayedCommands: DisplayedSlashCommand[];
   selectedIndex: number;
-  selectedItemRef: RefObject<HTMLDivElement | null>;
+  onSelectIndex: (index: number) => void;
   onActivate: (command: SlashCommand) => void;
-  onHover: (index: number) => void;
 }
 
 export const SlashCommandMenuPanel = ({
   displayedCommands,
   selectedIndex,
-  selectedItemRef,
+  onSelectIndex,
   onActivate,
-  onHover,
 }: SlashCommandMenuPanelProps) => (
   <Paper
-    elevation={1}
+    elevation={MENU_ELEVATION}
     data-slash-command-menu
     sx={{
       minWidth: 220,
@@ -45,10 +44,14 @@ export const SlashCommandMenuPanel = ({
     >
       Slash Commands
     </Typography>
-    <List
-      dense
-      disablePadding
-      component={"nav"}
+    <KeyboardNavigationList
+      itemCount={displayedCommands.length}
+      selectedIndex={selectedIndex}
+      onSelectedIndexChange={(index, source) => {
+        if (source === "mouse") onSelectIndex(index);
+      }}
+      keyboardEnabled={false}
+      scrollBlock="nearest"
       sx={{
         maxHeight: 300,
         overflowY: "scroll",
@@ -60,22 +63,27 @@ export const SlashCommandMenuPanel = ({
         //   `${theme.palette.action.disabled} ${theme.palette.background.paper}`,
       }}
     >
-      {displayedCommands.map(({ command, commandName }, index) => (
-        <SlashCommandMenuItem
-          key={command.id}
-          command={command}
-          commandName={commandName}
-          selected={index === selectedIndex}
-          itemRef={index === selectedIndex ? selectedItemRef : undefined}
-          onActivate={() => onActivate(command)}
-          onHover={() => onHover(index)}
-        />
-      ))}
-      {displayedCommands.length === 0 && (
-        <ListItemButton disabled>
-          <ListItemText primary="No matching commands" />
-        </ListItemButton>
+      {({ hoverEnabled, hoverIndex }) => (
+        <List dense disablePadding component={"nav"}>
+          {displayedCommands.map(({ command, commandName }, index) => (
+            <SlashCommandMenuItem
+              key={command.id}
+              command={command}
+              commandName={commandName}
+              selected={index === selectedIndex}
+              hoverEnabled={hoverEnabled}
+              navigationIndex={index}
+              onActivate={() => onActivate(command)}
+              onHover={() => hoverIndex(index)}
+            />
+          ))}
+          {displayedCommands.length === 0 && (
+            <ListItemButton disabled>
+              <ListItemText primary="No matching commands" />
+            </ListItemButton>
+          )}
+        </List>
       )}
-    </List>
+    </KeyboardNavigationList>
   </Paper>
 );

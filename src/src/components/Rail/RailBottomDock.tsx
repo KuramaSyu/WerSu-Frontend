@@ -143,6 +143,10 @@ export const RailBottomDock: React.FC = () => {
         anchorOrigin={{ vertical: "top", horizontal: "left" }}
         transformOrigin={{ vertical: "bottom", horizontal: "left" }}
         slotProps={{
+          // The menu body paints its own elevated paper, so drop the
+          // MenuList padding that would expose the outer surface as
+          // stripes along the top and bottom edges.
+          list: { sx: { p: 0 } },
           paper: {
             sx: {
               mb: 1,

@@ -10,6 +10,7 @@ import {
   ListItemIcon,
   ListItemText,
   MenuItem,
+  Paper,
   Select,
   Stack,
   Switch,
@@ -49,7 +50,7 @@ import {
 import { PublicUserAvatar } from "./PublicUserAvatar";
 import { ShelfCreateDialog } from "./ShelfCreateDialog";
 import { ShelfSubmenu } from "./ShelfSubmenu";
-import { M1, M2, M4 } from "../../statics";
+import { M1, M2, M4, MENU_ELEVATION } from "../../statics";
 import { ThemeColorCircles } from "../ThemeColorCircles";
 import { ThemeEditModal } from "../ThemeEditModal";
 import type { GeneratedThemeRecord } from "../../theme/imageTheme";
@@ -81,10 +82,10 @@ const menuItemSx = {
 };
 
 /**
- * Avatar Menu body: profile header, theme selector, Pages (Home,
- * Graph, Rules), Settings, Logout. Theme switching keeps the menu
- * open so the user can see the theme update live; the other rows
- * close it. Notifications live on a dedicated bell button.
+ * Avatar Menu body: profile header, theme selector, Shelf selector,
+ * Pages (Settings, Home, Graph, Rules, ...), Notifications, Logout.
+ * Theme switching keeps the menu open so the user can see the theme
+ * update live; the other rows close it.
  */
 export const UserMenu: React.FC<UserMenuProps> = ({ onRequestClose }) => {
   const {
@@ -305,12 +306,14 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onRequestClose }) => {
   return (
     // minWidth hints the Menu past the longest text so the profile
     // header doesn't squeeze.
-    <Stack
+    <Paper
+      elevation={MENU_ELEVATION}
       sx={{
         minWidth: 300,
         maxWidth: "100%",
         maxHeight: "70vh",
         overflowY: "auto",
+        backgroundColor: "background.paper",
       }}
     >
       <Box
@@ -492,38 +495,10 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onRequestClose }) => {
         </Stack>
       </Box>
 
-      <MenuItem
-        onClick={handleOpenNotifications}
-        sx={menuItemSx}
-      >
-        <ListItemIcon>
-          <Badge
-            color={
-              !reachability.servicesReachable && unreadCount === 0
-                ? "error"
-                : "primary"
-            }
-            variant={unreadCount > 0 ? "standard" : "dot"}
-            badgeContent={unreadCount > 0 ? unreadCount : undefined}
-            invisible={notificationsBadgeInvisible}
-            overlap="circular"
-          >
-            <NotificationsIcon fontSize="small" />
-          </Badge>
-        </ListItemIcon>
-        <ListItemText
-          primary="Notifications"
-          secondary={unreadCount > 0 ? `${unreadCount} unread` : undefined}
-        />
-      </MenuItem>
-
-      <Divider />
-
-      <SectionLabel>Theme</SectionLabel>
       <Box
         sx={{
           px: M2,
-          pb: M2,
+          py: 1.5,
           display: "flex",
           alignItems: "center",
           gap: M1,
@@ -638,10 +613,10 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onRequestClose }) => {
         </Tooltip>
       </Box>
 
+      <Divider />
+
       {/* Shelf selection lives here on every viewport: the desktop
           bottom dock only shows its own switcher on the home screen. */}
-      <Divider />
-      <SectionLabel>Shelf</SectionLabel>
       <ShelfSubmenu
         onRequestClose={onRequestClose}
         onAddShelf={() => setIsShelfDialogOpen(true)}
@@ -651,19 +626,19 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onRequestClose }) => {
       <Divider />
 
       <SectionLabel>Pages</SectionLabel>
-      <MenuItem
-        onClick={handleOpenHome}
-        sx={menuItemSx}
-      >
+      <MenuItem onClick={handleOpenSettings} sx={menuItemSx}>
+        <ListItemIcon>
+          <SettingsIcon fontSize="small" />
+        </ListItemIcon>
+        <ListItemText primary="Settings" />
+      </MenuItem>
+      <MenuItem onClick={handleOpenHome} sx={menuItemSx}>
         <ListItemIcon>
           <HomeIcon fontSize="small" />
         </ListItemIcon>
         <ListItemText primary="Home" />
       </MenuItem>
-      <MenuItem
-        onClick={handleOpenGraph}
-        sx={menuItemSx}
-      >
+      <MenuItem onClick={handleOpenGraph} sx={menuItemSx}>
         <ListItemIcon>
           <AccountTreeIcon fontSize="small" />
         </ListItemIcon>
@@ -682,28 +657,19 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onRequestClose }) => {
           secondary={rulesDisabled ? "Pick a shelf first" : undefined}
         />
       </MenuItem>
-      <MenuItem
-        onClick={handleOpenShares}
-        sx={menuItemSx}
-      >
+      <MenuItem onClick={handleOpenShares} sx={menuItemSx}>
         <ListItemIcon>
           <ShareIcon fontSize="small" />
         </ListItemIcon>
         <ListItemText primary="Shares" />
       </MenuItem>
-      <MenuItem
-        onClick={handleOpenRoles}
-        sx={menuItemSx}
-      >
+      <MenuItem onClick={handleOpenRoles} sx={menuItemSx}>
         <ListItemIcon>
           <AdminPanelSettingsIcon fontSize="small" />
         </ListItemIcon>
         <ListItemText primary="Roles" />
       </MenuItem>
-      <MenuItem
-        onClick={handleOpenShortcuts}
-        sx={menuItemSx}
-      >
+      <MenuItem onClick={handleOpenShortcuts} sx={menuItemSx}>
         <ListItemIcon>
           <KeyboardIcon fontSize="small" />
         </ListItemIcon>
@@ -720,18 +686,26 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onRequestClose }) => {
 
       <Divider />
 
-      <MenuItem
-        onClick={handleOpenSettings}
-        sx={{
-          ...menuItemSx,
-          "& .MuiListItemIcon-root": { color: "primary.main" },
-          "&:hover .MuiListItemIcon-root": { color: "primary.main" },
-        }}
-      >
+      <MenuItem onClick={handleOpenNotifications} sx={menuItemSx}>
         <ListItemIcon>
-          <SettingsIcon fontSize="small" />
+          <Badge
+            color={
+              !reachability.servicesReachable && unreadCount === 0
+                ? "error"
+                : "primary"
+            }
+            variant={unreadCount > 0 ? "standard" : "dot"}
+            badgeContent={unreadCount > 0 ? unreadCount : undefined}
+            invisible={notificationsBadgeInvisible}
+            overlap="circular"
+          >
+            <NotificationsIcon fontSize="small" />
+          </Badge>
         </ListItemIcon>
-        <ListItemText primary="Settings" />
+        <ListItemText
+          primary="Notifications"
+          secondary={unreadCount > 0 ? `${unreadCount} unread` : undefined}
+        />
       </MenuItem>
       <MenuItem
         onClick={handleLogout}
@@ -764,7 +738,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onRequestClose }) => {
           onClose={() => setIsShelfDialogOpen(false)}
         />
       )}
-    </Stack>
+    </Paper>
   );
 };
 

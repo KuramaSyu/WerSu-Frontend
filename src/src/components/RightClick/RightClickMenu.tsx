@@ -17,6 +17,7 @@ import {
 } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import { MENU_ELEVATION } from "../../statics";
 import type {
   ResolvedMenuEntry,
   ResolvedMenuRow,
@@ -93,7 +94,7 @@ function SubmenuList({
       sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
     >
       <Paper
-        elevation={12}
+        elevation={MENU_ELEVATION}
         sx={SURFACE_SX}
         onMouseEnter={onEnter}
         onMouseLeave={onLeave}

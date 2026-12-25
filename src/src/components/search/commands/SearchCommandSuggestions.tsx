@@ -81,7 +81,7 @@ export const SearchCommandSuggestions: React.FC<Props> = ({
         scrollBlock="nearest"
         sx={{ maxHeight: 248, overflowY: "auto", minHeight: 0 }}
       >
-        {({ hoverIndex }) => (
+        {({ hoverEnabled, hoverIndex }) => (
           <List dense disablePadding>
             {suggestions.map((suggestion, index) => (
               <ListItemButton
@@ -91,7 +91,19 @@ export const SearchCommandSuggestions: React.FC<Props> = ({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onPick(suggestion)}
                 onMouseEnter={() => hoverIndex(index)}
-                sx={{ alignItems: "flex-start", py: 0.75 }}
+                sx={{
+                  alignItems: "flex-start",
+                  py: 0.75,
+                  "&:hover": {
+                    backgroundColor: hoverEnabled
+                      ? index === selectedIndex
+                        ? "action.selected"
+                        : "action.hover"
+                      : index === selectedIndex
+                        ? "action.selected"
+                        : "transparent",
+                  },
+                }}
               >
                 <ListItemText
                   primary={suggestion.label}

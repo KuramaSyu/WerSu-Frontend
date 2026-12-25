@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useEditorState } from "@tiptap/react";
 import { FloatingMenu } from "@tiptap/react/menus";
 import { useQuery } from "@tanstack/react-query";
@@ -70,11 +70,6 @@ export const NoteReferenceAutocompleteMenu = ({
   const safeIndex =
     options.length === 0 ? 0 : Math.min(selectedIndex, options.length - 1);
 
-  const selectedItemRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    selectedItemRef.current?.scrollIntoView({ block: "nearest" });
-  }, [safeIndex]);
-
   const choose = (note: MinimalNote | undefined) => {
     if (!note || !context) return;
     insertNoteReferenceFromAutocomplete(editor, context, note.id);
@@ -105,9 +100,8 @@ export const NoteReferenceAutocompleteMenu = ({
         isFetching={isFetching}
         options={options}
         safeIndex={safeIndex}
-        selectedItemRef={selectedItemRef}
         onChoose={choose}
-        onHover={setSelectedIndex}
+        onSelectIndex={setSelectedIndex}
       />
     </FloatingMenu>
   );
