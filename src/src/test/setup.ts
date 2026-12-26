@@ -140,6 +140,11 @@ const storeSpecs: Record<string, StoreSpec> = {
     pick: (mod) =>
       (mod as { useSelectedShelfStore?: StoreHandle }).useSelectedShelfStore,
   },
+  homeLayout: {
+    module: () => import("../zustand/useHomeLayoutStore"),
+    pick: (mod) =>
+      (mod as { useHomeLayoutStore?: StoreHandle }).useHomeLayoutStore,
+  },
   publicUser: {
     module: () => import("../zustand/usePublicUserStore"),
     pick: (mod) =>
@@ -208,6 +213,7 @@ beforeEach(async () => {
         "shortcutOptIn",
         "topBar",
         "selectedShelf",
+        "homeLayout",
         "publicUser",
         "directoryTree",
         "directoryTypeAhead",
