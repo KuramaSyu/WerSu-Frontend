@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Box, Stack, Typography, type SxProps, type Theme } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import FolderIcon from "@mui/icons-material/Folder";
 import { useAllDirectoriesQuery } from "../../api/queries/directoryQueries";
 import { useFavouritesStore } from "../../zustand/useFavouritesStore";
@@ -196,9 +197,20 @@ export const AllDirectories: React.FC<AllDirectoriesProps> = ({
         ...(scrollMaxHeight !== undefined
           ? {
               maxHeight: scrollMaxHeight,
-              overflowY: "auto",
+              overflowY: "scroll",
               overflowX: "hidden",
               scrollbarGutter: "stable",
+              scrollbarWidth: "thin",
+              scrollbarColor: `${alpha(theme.palette.text.secondary, 0.5)} transparent`,
+              "&::-webkit-scrollbar": { width: 8 },
+              "&::-webkit-scrollbar-track": {
+                backgroundColor: alpha(theme.palette.text.primary, 0.06),
+                borderRadius: 4,
+              },
+              "&::-webkit-scrollbar-thumb": {
+                backgroundColor: alpha(theme.palette.text.secondary, 0.5),
+                borderRadius: 4,
+              },
             }
           : {}),
       }}
