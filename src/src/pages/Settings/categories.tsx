@@ -32,6 +32,7 @@ import {
 import { useThemeStore } from "../../zustand/useThemeStore";
 import { useNoteVisibilityStore } from "../../zustand/useNoteVisibilityStore";
 import { usePersonalizationSettings } from "../../zustand/usePersonalizationSettings";
+import { useHomeLayoutStore } from "../../zustand/useHomeLayoutStore";
 import { useShortcutOptInStore } from "../../zustand/useShortcutOptInStore";
 
 /** Add new categories here; both the rail and the body read this list. */
@@ -96,6 +97,7 @@ export const settingsCategories: SettingsCategory[] = [
     settingsContent: <PersonalizeSection />,
     resetLogic: () => {
       usePersonalizationSettings.getState().reset();
+      useHomeLayoutStore.getState().reset();
     },
   },
   {

@@ -19,6 +19,7 @@ import {
   type FrequentlyUsedCounting,
 } from "../../zustand/usePersonalizationSettings";
 import { SettingsGroup, SettingsRow } from "./SettingsRow";
+import { HomeLayoutConfigurator } from "../Home/HomeLayoutConfigurator";
 
 /** Maps a stored day count back to the matching select key. */
 const windowKeyForDays = (days: number | null): string =>
@@ -83,6 +84,8 @@ export const PersonalizeSection: React.FC = () => {
 
   return (
     <Stack spacing={2}>
+      <HomeLayoutConfigurator />
+
       <SettingsGroup
         title="Frequently used (Home left rail)"
         description="How the frequently-used block decides which notes you keep coming back to."

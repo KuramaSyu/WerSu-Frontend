@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Button, Stack, Typography } from "@mui/material";
 import AutoStoriesIcon from "@mui/icons-material/AutoStories";
 import StarIcon from "@mui/icons-material/Star";
+import TuneIcon from "@mui/icons-material/Tune";
 import {
   usePanelSize,
   useLeftPanel,
@@ -10,14 +11,15 @@ import {
 import { M2, M3 } from "../../statics";
 import { CreateNote } from "../MainPage/CreateNote";
 import { CreateDirectoryModal } from "../MainPage/CreateDirectory";
-import {
-  FavouriteDirectories,
-  useFavouriteDirectoryIds,
-} from "./FavouriteDirectories";
+import { FavouriteDirectories } from "./FavouriteDirectories";
 import { AllDirectories } from "./AllDirectories";
 import { HomeGreeting } from "./HomeGreeting";
 import { HomeLeftPanel } from "./HomeLeftPanel";
 import { NotesTabs } from "./NotesTabs";
+import { QuickCaptureWidget } from "./QuickCaptureWidget";
+import { HomeLayoutConfigurator } from "./HomeLayoutConfigurator";
+import { layoutHomeWidgets, type HomeWidgetId } from "./homeLayout";
+import { useHomeLayoutStore } from "../../zustand/useHomeLayoutStore";
 import { useNotesByScope } from "../../api/queries/useNotesByScope";
 import {
   orderNotesByRecency,
@@ -27,11 +29,17 @@ import { useCreateModalsFromUrl } from "../../hooks/useCreateModalsFromUrl";
 import { usePageHoldShortcuts } from "../../hooks/usePageHoldShortcuts";
 import { HoldKeyActionBar } from "../../components/HoldKeyActionBar";
 import { CreateActions } from "../../components/CreateActions";
+import { Modal } from "../../components/Modal";
+import { useHomeDevice } from "../../hooks/useHomeDevice";
 
-/** Home page: recent activity on the left, favourites + all dirs in the body. */
+/** Fixed height of one template-grid row on desktop/tablet. */
+const HOME_GRID_ROW_HEIGHT = 220;
+
+/** Home page: configurable widget grid plus the history left rail. */
 export const HomePage: React.FC = () => {
   const [createNoteOpen, setCreateNoteOpen] = useState(false);
   const [createDirectoryOpen, setCreateDirectoryOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
 
   // Hold-to-run shortcuts for this page (see config/shortcuts.json).
   // Search (k), home (h), and navigate-back (Esc) are global; see
@@ -61,10 +69,86 @@ export const HomePage: React.FC = () => {
     [recentNotes, recentActivityOrder],
   );
 
-  // Only surface the favourites section once the user actually has one on
-  // the current shelf; the empty-state copy lives here rather than in a
-  // permanently visible section.
-  const favouriteDirectoryIds = useFavouriteDirectoryIds();
+  const layoutColumns = useHomeLayoutStore((state) => state.columns);
+  const layoutRows = useHomeLayoutStore((state) => state.rows);
+  const layoutWidgets = useHomeLayoutStore((state) => state.widgets);
+  const device = useHomeDevice();
+  const isMobile = device === "mobile";
+  const placedWidgets = React.useMemo(
+    () =>
+      layoutHomeWidgets(
+        { columns: layoutColumns, rows: layoutRows, widgets: layoutWidgets },
+        device,
+      ),
+    [layoutColumns, layoutRows, layoutWidgets, device],
+  );
+  // Hide trailing empty grid tracks when device-restricted widgets are
+  // absent (e.g. quick capture is xl-only), so the remaining widgets fill
+  // the available width instead of leaving an unused strip on the right.
+  const usedColumns = React.useMemo(() => {
+    const maxUsed = placedWidgets.reduce(
+      (max, widget) => Math.max(max, widget.col + widget.span - 1),
+      1,
+    );
+    return Math.min(layoutColumns, Math.max(1, maxUsed));
+  }, [placedWidgets, layoutColumns]);
+  // Likewise trim trailing rows that contain no visible widget.
+  const usedRows = React.useMemo(() => {
+    const maxUsed = placedWidgets.reduce(
+      (max, widget) => Math.max(max, widget.row + widget.rowSpan - 1),
+      1,
+    );
+    return Math.min(layoutRows, Math.max(1, maxUsed));
+  }, [placedWidgets, layoutRows]);
+  // Mobile stacks widgets in reading order (row, then column) instead of
+  // honouring the desktop grid coordinates.
+  const renderedWidgets = React.useMemo(
+    () =>
+      isMobile
+        ? [...placedWidgets].sort(
+            (a, b) => a.row - b.row || a.col - b.col,
+          )
+        : placedWidgets,
+    [placedWidgets, isMobile],
+  );
+
+  const renderWidgetBody = (id: HomeWidgetId) => {
+    switch (id) {
+      case "quickCapture":
+        return <QuickCaptureWidget />;
+      case "favourites":
+        return (
+          <Stack direction="column" spacing={2}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+              <StarIcon color="primary" fontSize="small" />
+              <Typography variant="h5" color="textPrimary">
+                Favourite books
+              </Typography>
+            </Stack>
+            <FavouriteDirectories />
+          </Stack>
+        );
+      case "books":
+        return (
+          <Stack direction="column" spacing={2}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+              <AutoStoriesIcon color="primary" fontSize="small" />
+              <Typography variant="h5" color="textPrimary">
+                All books
+              </Typography>
+            </Stack>
+            <AllDirectories />
+          </Stack>
+        );
+      case "notes":
+        return (
+          <NotesTabs
+            notes={orderedRecentNotes}
+            lastActivityById={recentActivityOrder}
+          />
+        );
+    }
+  };
 
   useRightPanel(null);
   usePanelSize({ left: "clamp(22rem, 26vw, 32rem)" });
@@ -75,7 +159,7 @@ export const HomePage: React.FC = () => {
       sx={{
         width: "100%",
         // Grow with the content instead of clamping to the viewport. A
-        // fixed `height: 100%` lets the notes-tabs section overflow past
+        // fixed `height: 100%` lets the widget grid overflow past
         // the AppShell's bottom-bar clearance padding, so the last rows
         // end up behind the mobile bottom bar and cannot be scrolled clear.
         minHeight: "100%",
@@ -98,35 +182,71 @@ export const HomePage: React.FC = () => {
       }}
     >
       <Stack spacing={3}>
-        <HomeGreeting />
-
-        {favouriteDirectoryIds.length > 0 && (
-          <Stack direction="column" spacing={2}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <StarIcon color="primary" fontSize="small" />
-              <Typography variant="h5" color="textPrimary">
-                Favourite books
-              </Typography>
-            </Stack>
-            <FavouriteDirectories />
-          </Stack>
-        )}
-
-        <Stack direction="column" spacing={2}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <AutoStoriesIcon color="primary" fontSize="small" />
-            <Typography variant="h5" color="textPrimary">
-              All books
-            </Typography>
-          </Stack>
-          <AllDirectories />
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: "center", justifyContent: "space-between" }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <HomeGreeting />
+          </Box>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<TuneIcon fontSize="small" />}
+            onClick={() => setCustomizeOpen(true)}
+            sx={{ flexShrink: 0 }}
+          >
+            Customize
+          </Button>
         </Stack>
 
-        <NotesTabs
-          notes={orderedRecentNotes}
-          lastActivityById={recentActivityOrder}
-        />
+        {renderedWidgets.length > 0 ? (
+          <Box
+            sx={{
+              display: "grid",
+              gap: 0,
+              gridTemplateColumns: isMobile
+                ? "minmax(0, 1fr)"
+                : `repeat(${usedColumns}, minmax(0, 1fr))`,
+              gridTemplateRows: isMobile
+                ? undefined
+                : `repeat(${usedRows}, minmax(${HOME_GRID_ROW_HEIGHT}px, auto))`,
+              alignItems: "stretch",
+            }}
+          >
+            {renderedWidgets.map((widget) => (
+              <Box
+                key={widget.id}
+                sx={{
+                  minWidth: 0,
+                  minHeight: 0,
+                  overflow: "hidden",
+                  boxSizing: "border-box",
+                  borderRadius: 2.5,
+                  display: "flex",
+                  flexDirection: "column",
+                  ...(isMobile
+                    ? { gridColumn: "1 / -1", gridRow: "auto" }
+                    : {
+                        gridColumn: `${widget.col} / span ${widget.span}`,
+                        gridRow: `${widget.row} / span ${widget.rowSpan}`,
+                      }),
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  {renderWidgetBody(widget.id)}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        ) : (
+          <Typography variant="body2" color="textSecondary">
+            All Home widgets are hidden. Use Customize to show some again.
+          </Typography>
+        )}
       </Stack>
+
       <CreateActions
         onCreateNote={() => setCreateNoteOpen(true)}
         onCreateDirectory={() => setCreateDirectoryOpen(true)}
@@ -138,6 +258,25 @@ export const HomePage: React.FC = () => {
         onOpenChange={setCreateDirectoryOpen}
         mode="create"
       />
+      <Modal
+        open={customizeOpen}
+        onClose={() => setCustomizeOpen(false)}
+        maxWidth="md"
+      >
+        <Modal.Header
+          icon={<TuneIcon fontSize="small" />}
+          title="Customize home"
+          subtitle="Widget grid, columns, widths and JSON export/import"
+        />
+        <Modal.Body>
+          <HomeLayoutConfigurator />
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="contained" onClick={() => setCustomizeOpen(false)}>
+            Done
+          </Button>
+        </Modal.Footer>
+      </Modal>
       <HoldKeyActionBar
         active={holdActions.length > 0}
         capture={false}
